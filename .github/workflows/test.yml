@@ -1,0 +1,77 @@
+name: Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: stylek_user
+          POSTGRES_PASSWORD: stylek_password
+          POSTGRES_DB: stylek_db_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dir: ~/.npm
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: ./backend
+
+      - name: Generate Prisma Client
+        run: npm run prisma:generate
+        working-directory: ./backend
+        env:
+          DATABASE_URL: postgresql://stylek_user:stylek_password@localhost:5432/stylek_db_test?schema=public
+
+      - name: Run database migrations
+        run: npx prisma migrate deploy
+        working-directory: ./backend
+        env:
+          DATABASE_URL: postgresql://stylek_user:stylek_password@localhost:5432/stylek_db_test?schema=public
+
+      - name: Run unit tests
+        run: npm run test
+        working-directory: ./backend
+        env:
+          DATABASE_URL: postgresql://stylek_user:stylek_password@localhost:5432/stylek_db_test?schema=public
+          JWT_SECRET: test-secret-key-min-32-characters-long
+          NODE_ENV: test
+
+      - name: Run E2E tests
+        run: npm run test:e2e
+        working-directory: ./backend
+        env:
+          DATABASE_URL: postgresql://stylek_user:stylek_password@localhost:5432/stylek_db_test?schema=public
+          JWT_SECRET: test-secret-key-min-32-characters-long
+          NODE_ENV: test
+
+      - name: Upload coverage reports
+        uses: codecov/codecov-action@v3
+        if: always()
+        with:
+          files: ./backend/coverage/lcov.info
+          flags: unittests
+          name: codecov-umbrella
+

@@ -1,0 +1,114 @@
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { AuthService } from './auth.service';
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
+import {
+  CompleteBrandProfileDto,
+  CompleteCreatorProfileDto,
+} from './dto/complete-profile.dto';
+import { AuthResponseDto } from './dto/auth-response.dto';
+import { MeResponseDto } from './dto/me-response.dto';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { JwtUser } from '../common/types/jwt-user.type';
+import { Public } from '../common/decorators/public.decorator';
+
+@ApiTags('Auth')
+@Controller('auth')
+export class AuthController {
+  constructor(private readonly authService: AuthService) {}
+
+  @Post('register')
+  @Public()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Register a new user' })
+  @ApiResponse({
+    status: 201,
+    description: 'User successfully registered',
+    type: AuthResponseDto,
+  })
+  @ApiResponse({ status: 409, description: 'Email or phone already exists' })
+  async register(@Body() dto: RegisterDto) {
+    return this.authService.register(dto);
+  }
+
+  @Post('login')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Login user' })
+  @ApiResponse({
+    status: 200,
+    description: 'User successfully logged in',
+    type: AuthResponseDto,
+  })
+  @ApiResponse({ status: 401, description: 'Invalid credentials' })
+  async login(@Body() dto: LoginDto) {
+    return this.authService.login(dto);
+  }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Get current user profile' })
+  @ApiResponse({
+    status: 200,
+    description: 'User profile retrieved successfully',
+    type: MeResponseDto,
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async getMe(@CurrentUser() user: JwtUser) {
+    return this.authService.getMe(user.id);
+  }
+
+  @Post('complete-brand-profile')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('JWT-auth')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Complete brand profile setup' })
+  @ApiResponse({
+    status: 201,
+    description: 'Brand profile created successfully',
+  })
+  @ApiResponse({ status: 400, description: 'Brand profile already exists' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async completeBrandProfile(
+    @CurrentUser() user: JwtUser,
+    @Body() dto: CompleteBrandProfileDto,
+  ) {
+    return this.authService.completeBrandProfile(user.id, dto);
+  }
+
+  @Post('complete-creator-profile')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('JWT-auth')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Complete creator profile setup' })
+  @ApiResponse({
+    status: 201,
+    description: 'Creator profile created successfully',
+  })
+  @ApiResponse({ status: 400, description: 'Creator profile already exists' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async completeCreatorProfile(
+    @CurrentUser() user: JwtUser,
+    @Body() dto: CompleteCreatorProfileDto,
+  ) {
+    return this.authService.completeCreatorProfile(user.id, dto);
+  }
+}
+
+

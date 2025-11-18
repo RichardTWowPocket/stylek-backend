@@ -1,0 +1,557 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  BRAND
+  CREATOR
+  ADMIN
+}
+
+enum BrandType {
+  BRAND
+  AGENCY
+  ONLINESHOP
+}
+
+enum BrandVerifyStatus {
+  UNVERIFIED
+  VERIFIED
+}
+
+enum CreatorType {
+  INDIVIDUAL
+  AGENCY_CREATOR
+}
+
+enum CreatorVerifyStatus {
+  UNVERIFIED
+  SOCIAL_VERIFIED
+  KYC_VERIFIED
+}
+
+enum PromoType {
+  PHYSICAL_PRODUCT
+  STORE_VISIT
+  SERVICE
+}
+
+enum CampaignType {
+  PRODUCT_SEEDING
+  STORE_VISIT
+  DELIVERY_REVIEW
+}
+
+enum CampaignStatus {
+  DRAFT
+  OPEN
+  SELECTION
+  ONGOING
+  COMPLETED
+}
+
+enum CampaignGoal {
+  BRAND_AWARENESS
+  REVIEW_MARKETPLACE
+  SOCIAL_CONTENT
+  TRAFFIC_TO_STORE
+  COLLECT_UGC
+}
+
+enum DeliverableType {
+  INSTAGRAM_POST
+  INSTAGRAM_REELS
+  INSTAGRAM_STORY
+  TIKTOK_VIDEO
+  YOUTUBE_SHORT
+  YOUTUBE_VIDEO
+  MARKETPLACE_REVIEW
+  BLOG_ARTICLE
+}
+
+enum RewardType {
+  FREE_PRODUCT
+  FREE_PRODUCT_PLUS_FEE
+  CASHBACK_AFTER_PURCHASE
+}
+
+enum SocialPlatformType {
+  INSTAGRAM
+  TIKTOK
+  YOUTUBE
+  BLOG
+  X_TWITTER
+}
+
+enum ApplicationStatus {
+  APPLIED
+  ACCEPTED
+  REJECTED
+  WAITLISTED
+  CANCELED_BY_CREATOR
+  CANCELED_BY_BRAND
+}
+
+enum TaskStatus {
+  PENDING
+  DRAFT_SUBMITTED
+  DRAFT_APPROVED
+  DRAFT_REVISION_REQUESTED
+  LIVE_SUBMITTED
+  LIVE_APPROVED
+  LIVE_REJECTED
+}
+
+enum TopUpStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum BrandWalletTransactionType {
+  TOP_UP
+  LOCK_FUNDS
+  UNLOCK_FUNDS
+  PAYOUT_TO_CREATOR
+  ADJUSTMENT
+}
+
+enum CreatorWalletTransactionType {
+  CAMPAIGN_REWARD
+  CASHBACK
+  BONUS
+  WITHDRAWAL
+  ADJUSTMENT
+}
+
+enum WithdrawalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum NotificationType {
+  CAMPAIGN_APPLIED
+  CAMPAIGN_ACCEPTED
+  CAMPAIGN_REJECTED
+  CAMPAIGN_INVITATION
+  CONTENT_DRAFT_REVIEWED
+  CONTENT_LIVE_REVIEWED
+  WALLET_REWARD_RECEIVED
+  WITHDRAWAL_STATUS_CHANGED
+  SYSTEM_ANNOUNCEMENT
+}
+
+enum AgeRange {
+  AGE_18_24
+  AGE_25_34
+  AGE_35_44
+  AGE_45_54
+  AGE_55_PLUS
+}
+
+enum BrandChannelType {
+  SHOPEE
+  TOKOPEDIA
+  TIKTOK_SHOP
+  INSTAGRAM
+  WEBSITE
+  OTHER
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String?
+  phoneNumber   String?   @unique
+  role          UserRole
+  isSuspended   Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  brand   Brand?
+  creator Creator?
+
+  notifications        Notification[]
+  performedBrandTxs    BrandWalletTransaction[]   @relation("BrandTxPerformedBy")
+  performedCreatorTxs  CreatorWalletTransaction[] @relation("CreatorTxPerformedBy")
+  reviewedTasks        CreatorTask[]              @relation("ReviewedTasks")
+  processedTopUps      BrandTopUpRequest[]        @relation("ProcessedTopUps")
+  processedWithdrawals WithdrawalRequest[]        @relation("ProcessedWithdrawals")
+}
+
+model Brand {
+  id      String @id @default(cuid())
+  ownerId String @unique
+  owner   User   @relation(fields: [ownerId], references: [id])
+
+  brandType   BrandType
+  name        String
+  logoUrl     String?
+  bannerUrl   String?
+  description String?
+  category    String?
+  city        String?
+  province    String?
+
+  verifyStatus         BrandVerifyStatus @default(UNVERIFIED)
+  verifyRejectedReason String?
+  isActive             Boolean           @default(true)
+
+  // WALLET (rupiah)
+  availableBalance Int @default(0)
+  lockedBalance    Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  channels           BrandChannel[]
+  campaigns          Campaign[]
+  topUpRequests      BrandTopUpRequest[]
+  walletTransactions BrandWalletTransaction[]
+
+  @@index([category])
+  @@index([city, province])
+  @@index([verifyStatus])
+}
+
+model BrandChannel {
+  id      String @id @default(cuid())
+  brandId String
+  brand   Brand  @relation(fields: [brandId], references: [id])
+
+  type  BrandChannelType
+  label String?
+  url   String
+
+  @@index([brandId, type])
+}
+
+model Creator {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  creatorType      CreatorType @default(INDIVIDUAL)
+  displayName      String
+  avatarUrl        String?
+  bio              String?
+  mainNiche        String?
+  additionalNiches String[]
+  city             String?
+  province         String?
+  gender           String?
+  ageRange         AgeRange?
+
+  verifyStatus         CreatorVerifyStatus @default(UNVERIFIED)
+  verifyRejectedReason String?
+
+  bankAccountName   String?
+  bankAccountNumber String?
+  bankName          String?
+
+  // WALLET (rupiah)
+  walletBalance    Int @default(0)
+  pendingEarnings  Int @default(0)
+  lifetimeEarnings Int @default(0)
+
+  // Reputasi (optional, untuk nanti)
+  totalCompletedCampaigns Int    @default(0)
+  completionRate          Float?
+  avgRatingFromBrand      Float?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  platforms          CreatorPlatform[]
+  applications       CampaignApplication[]
+  tasks              CreatorTask[]
+  walletTransactions CreatorWalletTransaction[]
+  withdrawalRequests WithdrawalRequest[]
+}
+
+model CreatorPlatform {
+  id           String             @id @default(cuid())
+  creatorId    String
+  creator      Creator            @relation(fields: [creatorId], references: [id])
+  platformType SocialPlatformType
+  handle       String
+  profileUrl   String
+  followers    Int
+  avgViews     Int?
+  avgLikes     Int?
+  isPrimary    Boolean            @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([creatorId, platformType])
+}
+
+model Campaign {
+  id      String @id @default(cuid())
+  brandId String
+  brand   Brand  @relation(fields: [brandId], references: [id])
+
+  title        String
+  goals        CampaignGoal[]
+  campaignType CampaignType
+  promoType    PromoType
+
+  productName   String
+  productImages String[]
+  productLink   String?
+  normalPrice   Int? // rupiah
+
+  rewardType            RewardType
+  feePerCreator         Int? // rupiah
+  estimatedProductValue Int? // rupiah
+
+  slots           Int
+  eligibleRegions String[]
+
+  applyStartDate   DateTime
+  applyEndDate     DateTime
+  announcementDate DateTime?
+  postDeadline     DateTime
+
+  requirePreApproval Boolean @default(false)
+  briefAttachmentUrl String?
+
+  status    CampaignStatus @default(DRAFT)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  deliverables CampaignDeliverable[]
+  applications CampaignApplication[]
+
+  @@index([status, applyEndDate])
+  @@index([status, createdAt])
+  @@index([rewardType, status])
+  @@index([campaignType, status])
+  @@index([promoType, status])
+}
+
+model CampaignDeliverable {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+
+  deliverableType  DeliverableType
+  quantity         Int             @default(1)
+  captionGuideline String?
+  requiredHashtags String[]
+  requiredMentions String[]
+  promoCodeOrLink  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  creatorTasks CreatorTask[]
+
+  @@index([campaignId, deliverableType])
+}
+
+model CampaignApplication {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+
+  creatorId String
+  creator   Creator @relation(fields: [creatorId], references: [id])
+
+  selectedPlatform       SocialPlatformType
+  selectedPlatformHandle String?
+  applyNote              String?
+  sampleContentUrls      String[]
+
+  status    ApplicationStatus @default(APPLIED)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  tasks CreatorTask[]
+
+  @@unique([campaignId, creatorId])
+  @@index([creatorId, status])
+  @@index([campaignId, status])
+}
+
+model CreatorTask {
+  id String @id @default(cuid())
+
+  applicationId String
+  application   CampaignApplication @relation(fields: [applicationId], references: [id])
+
+  creatorId String
+  creator   Creator @relation(fields: [creatorId], references: [id])
+
+  campaignDeliverableId String?
+  campaignDeliverable   CampaignDeliverable? @relation(fields: [campaignDeliverableId], references: [id])
+
+  deliverableType  DeliverableType
+  requiredQuantity Int             @default(1)
+  status           TaskStatus      @default(PENDING)
+
+  draftAssetLink     String?
+  draftCaption       String?
+  livePostLink       String?
+  liveScreenshotLink String?
+  lastReviewNote     String?
+
+  deadline DateTime?
+
+  reviewedByBrandUserId String?
+  reviewedByBrandUser   User?     @relation("ReviewedTasks", fields: [reviewedByBrandUserId], references: [id])
+  reviewedAt            DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([applicationId])
+  @@index([creatorId])
+}
+
+model IdempotencyKey {
+  id       String  @id @default(cuid())
+  key      String  @unique // ex: header Idempotency-Key atau composite key buatan kita
+  context  String? // "TOPUP", "WITHDRAWAL", dll
+  status   String  @default("COMPLETED") // atau "STARTED"/"FAILED" kalau mau
+  response Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  brandWalletTransactions   BrandWalletTransaction[]
+  creatorWalletTransactions CreatorWalletTransaction[]
+  brandTopUps               BrandTopUpRequest[]
+  withdrawals               WithdrawalRequest[]
+}
+
+model BrandTopUpRequest {
+  id      String @id @default(cuid())
+  brandId String
+  brand   Brand  @relation(fields: [brandId], references: [id])
+
+  amount        Int // rupiah
+  proofImageUrl String?
+  status        TopUpStatus @default(PENDING)
+
+  createdAt          DateTime  @default(now())
+  processedAt        DateTime?
+  processedByAdminId String?
+  processedByAdmin   User?     @relation("ProcessedTopUps", fields: [processedByAdminId], references: [id])
+
+  externalRef String? // payment ref / VA number / bank ref
+  meta        Json?
+
+  idempotencyKeyId String?
+  idempotencyKey   IdempotencyKey? @relation(fields: [idempotencyKeyId], references: [id])
+
+  @@index([brandId, status])
+}
+
+model BrandWalletTransaction {
+  id      String @id @default(cuid())
+  brandId String
+  brand   Brand  @relation(fields: [brandId], references: [id])
+
+  type        BrandWalletTransactionType
+  amount      Int // rupiah (+/-)
+  description String?
+
+  relatedCampaignId String?
+  relatedCreatorId  String?
+
+  // AUDIT META
+  performedByUserId String?
+  performedByUser   User?   @relation("BrandTxPerformedBy", fields: [performedByUserId], references: [id])
+
+  externalRef String?
+  meta        Json?
+
+  createdAt DateTime @default(now())
+
+  idempotencyKeyId String?
+  idempotencyKey   IdempotencyKey? @relation(fields: [idempotencyKeyId], references: [id])
+
+  @@index([brandId, createdAt])
+}
+
+model CreatorWalletTransaction {
+  id        String  @id @default(cuid())
+  creatorId String
+  creator   Creator @relation(fields: [creatorId], references: [id])
+
+  type              CreatorWalletTransactionType
+  amount            Int
+  description       String?
+  relatedCampaignId String?
+  relatedTaskId     String?
+
+  // AUDIT META
+  performedByUserId String?
+  performedByUser   User?   @relation("CreatorTxPerformedBy", fields: [performedByUserId], references: [id])
+
+  externalRef String?
+  meta        Json?
+
+  createdAt DateTime @default(now())
+
+  idempotencyKeyId String?
+  idempotencyKey   IdempotencyKey? @relation(fields: [idempotencyKeyId], references: [id])
+
+  @@index([creatorId, createdAt])
+}
+
+model WithdrawalRequest {
+  id        String  @id @default(cuid())
+  creatorId String
+  creator   Creator @relation(fields: [creatorId], references: [id])
+
+  amount Int // rupiah
+  status WithdrawalStatus @default(PENDING)
+
+  bankAccountName   String
+  bankAccountNumber String
+  bankName          String
+
+  createdAt          DateTime  @default(now())
+  processedAt        DateTime?
+  processedByAdminId String?
+  processedByAdmin   User?     @relation("ProcessedWithdrawals", fields: [processedByAdminId], references: [id])
+
+  externalRef String?
+  meta        Json?
+
+  idempotencyKeyId String?
+  idempotencyKey   IdempotencyKey? @relation(fields: [idempotencyKeyId], references: [id])
+
+  @@index([creatorId, status])
+}
+
+model Notification {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  type  NotificationType
+  title String
+  body  String
+  data  Json?
+
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead, createdAt])
+}

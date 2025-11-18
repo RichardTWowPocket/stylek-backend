@@ -1,0 +1,29 @@
+{
+  "name": "@stylek/api-client",
+  "version": "1.0.0",
+  "description": "TypeScript API client for StyleK Indonesia Backend",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "generate": "openapi-typescript ../openapi.json -o src/types.ts",
+    "build": "tsc",
+    "prepublishOnly": "npm run generate && npm run build"
+  },
+  "keywords": [
+    "stylek",
+    "api",
+    "client",
+    "typescript"
+  ],
+  "author": "",
+  "license": "UNLICENSED",
+  "private": true,
+  "devDependencies": {
+    "openapi-typescript": "^7.0.0",
+    "typescript": "^5.3.2"
+  },
+  "peerDependencies": {
+    "typescript": "^5.0.0"
+  }
+}
+
