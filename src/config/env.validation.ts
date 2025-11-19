@@ -30,5 +30,9 @@ export const envValidationSchema = Joi.object({
   REDIS_PORT: Joi.number().optional(),
   REDIS_PASSWORD: Joi.string().optional(),
   CACHE_TTL: Joi.number().optional(),
+
+  // Google OAuth
+  GOOGLE_CLIENT_ID: Joi.string().optional(),
+  GOOGLE_CLIENT_SECRET: Joi.string().optional(),
 });
 

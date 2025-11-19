@@ -203,3 +203,4 @@ When the backend API changes:
 4. **Leverage IDE autocomplete** for discovering available types
 5. **Check OpenAPI spec** at `/api/docs` for API documentation
 
+

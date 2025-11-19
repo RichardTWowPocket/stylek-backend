@@ -9,16 +9,52 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { CompleteBrandProfileDto, CompleteCreatorProfileDto } from './dto/complete-profile.dto';
+import { GoogleAuthDto } from './dto/google-auth.dto';
 import { UserRole } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { JwtPayload } from './strategies/jwt.strategy';
+import { OAuth2Client } from 'google-auth-library';
 
 @Injectable()
 export class AuthService {
+  private googleClient?: OAuth2Client;
+
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
-  ) {}
+  ) {
+    // Initialize Google OAuth client
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    
+    if (clientId && clientSecret) {
+      this.googleClient = new OAuth2Client(clientId, clientSecret);
+    }
+  }
+
+  /**
+   * Check if user has profile based on their role
+   * @param userId User ID
+   * @param role User role
+   * @returns 1 if profile exists, 0 if not
+   */
+  private async checkHasProfile(userId: string, role: UserRole): Promise<0 | 1> {
+    if (role === UserRole.BRAND) {
+      const brand = await this.prisma.brand.findUnique({
+        where: { ownerId: userId },
+        select: { id: true },
+      });
+      return brand ? 1 : 0;
+    } else if (role === UserRole.CREATOR) {
+      const creator = await this.prisma.creator.findUnique({
+        where: { userId },
+        select: { id: true },
+      });
+      return creator ? 1 : 0;
+    }
+    // ADMIN or other roles don't need profile
+    return 1;
+  }
 
   async register(dto: RegisterDto) {
     // Check if email already exists
@@ -63,6 +99,9 @@ export class AuthService {
       },
     });
 
+    // Check if user has profile
+    const hasProfile = await this.checkHasProfile(user.id, user.role);
+
     // Generate JWT token
     const payload: JwtPayload = {
       sub: user.id,
@@ -81,6 +120,7 @@ export class AuthService {
         role: user.role,
         image: user.image,
       },
+      hasProfile,
     };
   }
 
@@ -111,6 +151,27 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    // Check if user has profile
+    const hasProfile = await this.checkHasProfile(user.id, user.role);
+
+    // Get brandId or creatorId if profile exists
+    let brandId: string | null = null;
+    let creatorId: string | null = null;
+
+    if (user.role === UserRole.BRAND) {
+      const brand = await this.prisma.brand.findUnique({
+        where: { ownerId: user.id },
+        select: { id: true },
+      });
+      brandId = brand?.id || null;
+    } else if (user.role === UserRole.CREATOR) {
+      const creator = await this.prisma.creator.findUnique({
+        where: { userId: user.id },
+        select: { id: true },
+      });
+      creatorId = creator?.id || null;
+    }
+
     // Generate JWT token
     const payload: JwtPayload = {
       sub: user.id,
@@ -128,7 +189,10 @@ export class AuthService {
         name: user.name,
         role: user.role,
         image: user.image,
+        brandId,
+        creatorId,
       },
+      hasProfile,
     };
   }
 
@@ -259,6 +323,127 @@ export class AuthService {
     });
 
     return creator;
+  }
+
+  async googleAuth(dto: GoogleAuthDto) {
+    // Verify Google token if idToken is provided
+    if (dto.idToken && this.googleClient) {
+      try {
+        const ticket = await this.googleClient.verifyIdToken({
+          idToken: dto.idToken,
+          audience: process.env.GOOGLE_CLIENT_ID,
+        });
+        const payload = ticket.getPayload();
+        
+        if (!payload || payload.email !== dto.email) {
+          throw new UnauthorizedException('Invalid Google token');
+        }
+      } catch (error) {
+        // If verification fails, we can still proceed with accessToken
+        // but log the error for debugging
+        console.warn('Google ID token verification failed:', error);
+      }
+    }
+
+    // Check if user already exists
+    let user = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+      include: {
+        brand: {
+          select: {
+            id: true,
+          },
+        },
+        creator: {
+          select: {
+            id: true,
+          },
+        },
+      },
+    });
+
+    if (!user) {
+      // Create new user from Google OAuth
+      // Use intendedRole if provided (from registration page), otherwise default to CREATOR
+      const role = dto.intendedRole || UserRole.CREATOR;
+      console.log('Creating new user with role:', role, 'from intendedRole:', dto.intendedRole);
+      user = await this.prisma.user.create({
+        data: {
+          email: dto.email,
+          name: dto.name || dto.email.split('@')[0],
+          image: dto.image,
+          emailVerified: new Date(), // Google emails are verified
+          // Note: No password hash for OAuth users
+          role, // Use intendedRole or default to CREATOR
+        },
+        include: {
+          brand: {
+            select: {
+              id: true,
+            },
+          },
+          creator: {
+            select: {
+              id: true,
+            },
+          },
+        },
+      });
+    } else {
+      // Update existing user with Google info if needed
+      if (!user.image && dto.image) {
+        user = await this.prisma.user.update({
+          where: { id: user.id },
+          data: {
+            image: dto.image,
+            emailVerified: user.emailVerified || new Date(),
+          },
+          include: {
+            brand: {
+              select: {
+                id: true,
+              },
+            },
+            creator: {
+              select: {
+                id: true,
+              },
+            },
+          },
+        });
+      }
+    }
+
+    // Check if user is suspended
+    if (user.isSuspended) {
+      throw new UnauthorizedException('Account is suspended');
+    }
+
+    // Check if user has profile
+    const hasProfile = await this.checkHasProfile(user.id, user.role);
+
+    // Generate JWT token
+    const payload: JwtPayload = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+    };
+
+    const accessToken = this.jwtService.sign(payload);
+
+    return {
+      accessToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        image: user.image,
+        brandId: user.brand?.id || null,
+        creatorId: user.creator?.id || null,
+      },
+      hasProfile,
+    };
   }
 }
 

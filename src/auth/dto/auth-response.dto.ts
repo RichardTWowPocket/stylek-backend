@@ -19,7 +19,16 @@ export class AuthResponseDto {
     name: string | null;
     role: UserRole;
     image: string | null;
+    brandId?: string | null;
+    creatorId?: string | null;
   };
+
+  @ApiProperty({ 
+    example: 1, 
+    description: '1 if user has profile (Brand or Creator), 0 if not',
+    enum: [0, 1]
+  })
+  hasProfile!: 0 | 1;
 }
 
 
