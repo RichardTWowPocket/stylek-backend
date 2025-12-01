@@ -1,0 +1,3364 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "AppController_getHello",
+        "summary": "Root endpoint - API welcome message",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "API welcome message"
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "AppController_health",
+        "summary": "Health check endpoint",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Health check response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "example": "2024-01-01T00:00:00.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "summary": "Register a new user",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User successfully registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email or phone already exists"
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "summary": "Login user",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User successfully logged in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials"
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "operationId": "AuthController_getMe",
+        "summary": "Get current user profile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "User profile retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/auth/complete-brand-profile": {
+      "post": {
+        "operationId": "AuthController_completeBrandProfile",
+        "summary": "Complete brand profile setup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteBrandProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Brand profile created successfully"
+          },
+          "400": {
+            "description": "Brand profile already exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/auth/complete-creator-profile": {
+      "post": {
+        "operationId": "AuthController_completeCreatorProfile",
+        "summary": "Complete creator profile setup",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteCreatorProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Creator profile created successfully"
+          },
+          "400": {
+            "description": "Creator profile already exists"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "tags": [
+          "Auth"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/brands/me": {
+      "get": {
+        "operationId": "BrandsController_getBrandProfile",
+        "summary": "Get current brand profile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Brand profile retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - BRAND role required"
+          },
+          "404": {
+            "description": "Brand profile not found"
+          }
+        },
+        "tags": [
+          "Brands"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "BrandsController_updateBrandProfile",
+        "summary": "Update brand profile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBrandDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Brand profile updated successfully"
+          },
+          "403": {
+            "description": "Forbidden - BRAND role required"
+          },
+          "404": {
+            "description": "Brand profile not found"
+          }
+        },
+        "tags": [
+          "Brands"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/brands/me/channels": {
+      "put": {
+        "operationId": "BrandsController_updateChannels",
+        "summary": "Update brand channels",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChannelsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Brand channels updated successfully"
+          },
+          "400": {
+            "description": "At least one channel is required"
+          },
+          "403": {
+            "description": "Forbidden - BRAND role required"
+          },
+          "404": {
+            "description": "Brand profile not found"
+          }
+        },
+        "tags": [
+          "Brands"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/brands/me/verify-request": {
+      "post": {
+        "operationId": "BrandsController_requestVerification",
+        "summary": "Request brand verification",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Verification request submitted successfully"
+          },
+          "400": {
+            "description": "Brand is already verified"
+          },
+          "403": {
+            "description": "Forbidden - BRAND role required"
+          },
+          "404": {
+            "description": "Brand profile not found"
+          }
+        },
+        "tags": [
+          "Brands"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/brands/me/campaigns": {
+      "get": {
+        "operationId": "BrandsController_getBrandCampaigns",
+        "summary": "Get all campaigns for current brand",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Campaigns retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - BRAND role required"
+          },
+          "404": {
+            "description": "Brand profile not found"
+          }
+        },
+        "tags": [
+          "Brands"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/campaigns": {
+      "get": {
+        "operationId": "CampaignsController_discoverCampaigns",
+        "summary": "Discover campaigns (public/CREATOR) - Cached",
+        "parameters": [
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "Fashion",
+              "type": "string"
+            }
+          },
+          {
+            "name": "location",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "Jakarta",
+              "type": "string"
+            }
+          },
+          {
+            "name": "city",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "Bandung",
+              "type": "string"
+            }
+          },
+          {
+            "name": "province",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "DKI Jakarta",
+              "type": "string"
+            }
+          },
+          {
+            "name": "platform",
+            "required": false,
+            "in": "query",
+            "description": "Filter by required platform/deliverable type",
+            "schema": {
+              "example": "INSTAGRAM_REELS",
+              "enum": [
+                "INSTAGRAM_POST",
+                "INSTAGRAM_REELS",
+                "INSTAGRAM_STORY",
+                "TIKTOK_VIDEO",
+                "YOUTUBE_SHORT",
+                "YOUTUBE_VIDEO",
+                "MARKETPLACE_REVIEW",
+                "BLOG_ARTICLE"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "rewardType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "FREE_PRODUCT_PLUS_FEE",
+              "enum": [
+                "FREE_PRODUCT",
+                "FREE_PRODUCT_PLUS_FEE",
+                "CASHBACK_AFTER_PURCHASE"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "campaignType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "PRODUCT_SEEDING",
+              "enum": [
+                "PRODUCT_SEEDING",
+                "STORE_VISIT",
+                "DELIVERY_REVIEW"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "promoType",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "PHYSICAL_PRODUCT",
+              "enum": [
+                "PHYSICAL_PRODUCT",
+                "STORE_VISIT",
+                "SERVICE"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (starts from 1)",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page (max 50)",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campaigns retrieved successfully (cached for 30-60 seconds)"
+          }
+        },
+        "tags": [
+          "Campaigns"
+        ]
+      },
+      "post": {
+        "operationId": "CampaignsController_createCampaign",
+        "summary": "Create a new campaign",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCampaignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Campaign created successfully"
+          },
+          "400": {
+            "description": "Invalid campaign data"
+          },
+          "403": {
+            "description": "Forbidden - BRAND role required"
+          },
+          "404": {
+            "description": "Brand profile not found"
+          }
+        },
+        "tags": [
+          "Campaigns"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/campaigns/{id}": {
+      "get": {
+        "operationId": "CampaignsController_getCampaignById",
+        "summary": "Get campaign details",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Campaign ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campaign details retrieved successfully"
+          },
+          "404": {
+            "description": "Campaign not found"
+          }
+        },
+        "tags": [
+          "Campaigns"
+        ]
+      },
+      "put": {
+        "operationId": "CampaignsController_updateCampaign",
+        "summary": "Update a campaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Campaign ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCampaignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Campaign updated successfully"
+          },
+          "400": {
+            "description": "Cannot update campaign with current status"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Campaign not found"
+          }
+        },
+        "tags": [
+          "Campaigns"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/campaigns/{id}/publish": {
+      "post": {
+        "operationId": "CampaignsController_publishCampaign",
+        "summary": "Publish a campaign (DRAFT → OPEN)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Campaign ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campaign published successfully"
+          },
+          "400": {
+            "description": "Cannot publish campaign with current status"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Campaign not found"
+          }
+        },
+        "tags": [
+          "Campaigns"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/campaigns/{id}/tasks": {
+      "get": {
+        "operationId": "CampaignsController_getCampaignTasks",
+        "summary": "Get all tasks for a campaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Campaign ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tasks retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - BRAND role required"
+          },
+          "404": {
+            "description": "Campaign or Brand profile not found"
+          }
+        },
+        "tags": [
+          "Campaigns"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/campaigns/{id}/complete": {
+      "post": {
+        "operationId": "CampaignsController_completeCampaign",
+        "summary": "Complete campaign and unlock remaining funds",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Campaign ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campaign completed and remaining funds unlocked"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Campaign not found"
+          }
+        },
+        "tags": [
+          "Campaigns"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/submit-draft": {
+      "post": {
+        "operationId": "TasksController_submitDraft",
+        "summary": "Submit draft content for review",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Task ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Draft submitted successfully"
+          },
+          "400": {
+            "description": "Invalid task status or campaign does not require pre-approval"
+          },
+          "403": {
+            "description": "Forbidden - CREATOR role required"
+          },
+          "404": {
+            "description": "Task or Creator profile not found"
+          }
+        },
+        "tags": [
+          "Tasks"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/submit-live": {
+      "post": {
+        "operationId": "TasksController_submitLive",
+        "summary": "Submit live content",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Task ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitLiveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Live content submitted successfully"
+          },
+          "400": {
+            "description": "Invalid task status or draft not approved"
+          },
+          "403": {
+            "description": "Forbidden - CREATOR role required"
+          },
+          "404": {
+            "description": "Task or Creator profile not found"
+          }
+        },
+        "tags": [
+          "Tasks"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/review-draft": {
+      "post": {
+        "operationId": "TasksController_reviewDraft",
+        "summary": "Review draft content",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Task ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Draft reviewed successfully"
+          },
+          "400": {
+            "description": "Invalid task status"
+          },
+          "403": {
+            "description": "Forbidden - BRAND role required"
+          },
+          "404": {
+            "description": "Task or Brand profile not found"
+          }
+        },
+        "tags": [
+          "Tasks"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/tasks/{id}/review-live": {
+      "post": {
+        "operationId": "TasksController_reviewLive",
+        "summary": "Review live content",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Task ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewLiveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Live content reviewed successfully"
+          },
+          "400": {
+            "description": "Invalid task status"
+          },
+          "403": {
+            "description": "Forbidden - BRAND role required"
+          },
+          "404": {
+            "description": "Task or Brand profile not found"
+          }
+        },
+        "tags": [
+          "Tasks"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/wallet/brand/topups": {
+      "post": {
+        "operationId": "WalletController_requestTopUp",
+        "summary": "Request top-up for brand wallet",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopUpRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Top-up request created successfully"
+          },
+          "400": {
+            "description": "Invalid amount"
+          },
+          "403": {
+            "description": "Forbidden - BRAND role required"
+          },
+          "404": {
+            "description": "Brand profile not found"
+          }
+        },
+        "tags": [
+          "Wallet"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/wallet/brand/transactions": {
+      "get": {
+        "operationId": "WalletController_getBrandTransactions",
+        "summary": "Get brand wallet transactions",
+        "parameters": [
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "TOP_UP",
+              "enum": [
+                "TOP_UP",
+                "LOCK_FUNDS",
+                "UNLOCK_FUNDS",
+                "PAYOUT_TO_CREATOR",
+                "ADJUSTMENT"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (starts from 1)",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transactions retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - BRAND role required"
+          },
+          "404": {
+            "description": "Brand profile not found"
+          }
+        },
+        "tags": [
+          "Wallet"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/wallet/creator": {
+      "get": {
+        "operationId": "WalletController_getCreatorWallet",
+        "summary": "Get creator wallet balance and transactions",
+        "parameters": [
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "CAMPAIGN_REWARD",
+              "enum": [
+                "CAMPAIGN_REWARD",
+                "CASHBACK",
+                "BONUS",
+                "WITHDRAWAL",
+                "ADJUSTMENT"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (starts from 1)",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wallet information retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - CREATOR role required"
+          },
+          "404": {
+            "description": "Creator profile not found"
+          }
+        },
+        "tags": [
+          "Wallet"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/wallet/creator/withdrawals": {
+      "post": {
+        "operationId": "WalletController_requestWithdrawal",
+        "summary": "Request withdrawal",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawalRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Withdrawal request created successfully"
+          },
+          "400": {
+            "description": "Invalid amount or insufficient balance"
+          },
+          "403": {
+            "description": "Forbidden - CREATOR role required"
+          },
+          "404": {
+            "description": "Creator profile not found"
+          }
+        },
+        "tags": [
+          "Wallet"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/notifications": {
+      "get": {
+        "operationId": "NotificationsController_getNotifications",
+        "summary": "Get user notifications",
+        "parameters": [
+          {
+            "name": "isRead",
+            "required": false,
+            "in": "query",
+            "description": "Filter by read status",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notifications retrieved successfully"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/notifications/{id}/read": {
+      "post": {
+        "operationId": "NotificationsController_markAsRead",
+        "summary": "Mark notification as read",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Notification ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification marked as read"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Notification not found"
+          }
+        },
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/notifications/read-all": {
+      "post": {
+        "operationId": "NotificationsController_markAllAsRead",
+        "summary": "Mark all notifications as read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All notifications marked as read"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "tags": [
+          "Notifications"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/creators/me": {
+      "get": {
+        "operationId": "CreatorsController_getCreatorProfile",
+        "summary": "Get current creator profile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Creator profile retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - CREATOR role required"
+          },
+          "404": {
+            "description": "Creator profile not found"
+          }
+        },
+        "tags": [
+          "Creators"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "CreatorsController_updateCreatorProfile",
+        "summary": "Update creator profile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCreatorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Creator profile updated successfully"
+          },
+          "403": {
+            "description": "Forbidden - CREATOR role required"
+          },
+          "404": {
+            "description": "Creator profile not found"
+          }
+        },
+        "tags": [
+          "Creators"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/creators/me/platforms": {
+      "put": {
+        "operationId": "CreatorsController_updatePlatforms",
+        "summary": "Update creator platforms",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlatformsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Creator platforms updated successfully"
+          },
+          "400": {
+            "description": "At least one platform is required or multiple primary platforms"
+          },
+          "403": {
+            "description": "Forbidden - CREATOR role required"
+          },
+          "404": {
+            "description": "Creator profile not found"
+          }
+        },
+        "tags": [
+          "Creators"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/creators/me/bank": {
+      "put": {
+        "operationId": "CreatorsController_updateBankInfo",
+        "summary": "Update creator bank information",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBankDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bank information updated successfully"
+          },
+          "403": {
+            "description": "Forbidden - CREATOR role required"
+          },
+          "404": {
+            "description": "Creator profile not found"
+          }
+        },
+        "tags": [
+          "Creators"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/creators/me/applications": {
+      "get": {
+        "operationId": "CreatorsController_getCreatorApplications",
+        "summary": "Get creator applications",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "APPLIED",
+              "enum": [
+                "APPLIED",
+                "ACCEPTED",
+                "REJECTED",
+                "WAITLISTED",
+                "CANCELED_BY_CREATOR",
+                "CANCELED_BY_BRAND"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (starts from 1)",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Applications retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - CREATOR role required"
+          },
+          "404": {
+            "description": "Creator profile not found"
+          }
+        },
+        "tags": [
+          "Creators"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/creators/me/campaigns": {
+      "get": {
+        "operationId": "CreatorsController_getCreatorCampaigns",
+        "summary": "Get creator campaigns (accepted applications)",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Campaigns retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - CREATOR role required"
+          },
+          "404": {
+            "description": "Creator profile not found"
+          }
+        },
+        "tags": [
+          "Creators"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/creators/me/tasks": {
+      "get": {
+        "operationId": "CreatorsController_getCreatorTasks",
+        "summary": "Get creator tasks",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Filter by task status",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tasks retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - CREATOR role required"
+          },
+          "404": {
+            "description": "Creator profile not found"
+          }
+        },
+        "tags": [
+          "Creators"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/campaigns/{campaignId}/applications": {
+      "post": {
+        "operationId": "ApplicationsController_applyToCampaign",
+        "summary": "Apply to a campaign",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "description": "Campaign ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyCampaignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Application submitted successfully"
+          },
+          "400": {
+            "description": "Invalid application data or already applied"
+          },
+          "403": {
+            "description": "Forbidden - CREATOR role required"
+          },
+          "404": {
+            "description": "Campaign or Creator profile not found"
+          }
+        },
+        "tags": [
+          "Applications"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "ApplicationsController_getCampaignApplicants",
+        "summary": "Get applicants for a campaign",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "description": "Campaign ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Applicants retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - BRAND role required"
+          },
+          "404": {
+            "description": "Campaign or Brand profile not found"
+          }
+        },
+        "tags": [
+          "Applications"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/campaigns/{campaignId}/applications/{applicationId}/accept": {
+      "post": {
+        "operationId": "ApplicationsController_acceptApplication",
+        "summary": "Accept an application and generate tasks",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "description": "Campaign ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "applicationId",
+            "required": true,
+            "in": "path",
+            "description": "Application ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Application accepted and tasks generated successfully"
+          },
+          "400": {
+            "description": "Cannot accept application with current status"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Application or Campaign not found"
+          }
+        },
+        "tags": [
+          "Applications"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/campaigns/{campaignId}/applications/{applicationId}/reject": {
+      "post": {
+        "operationId": "ApplicationsController_rejectApplication",
+        "summary": "Reject an application",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": true,
+            "in": "path",
+            "description": "Campaign ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "applicationId",
+            "required": true,
+            "in": "path",
+            "description": "Application ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Application rejected successfully"
+          },
+          "400": {
+            "description": "Cannot reject application with current status"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Application or Campaign not found"
+          }
+        },
+        "tags": [
+          "Applications"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/admin/topups": {
+      "get": {
+        "operationId": "AdminController_getTopUpRequests",
+        "summary": "Get top-up requests (Admin only)",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "PENDING",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (starts from 1)",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Top-up requests retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - ADMIN role required"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/admin/topups/{id}/approve": {
+      "post": {
+        "operationId": "AdminController_approveTopUp",
+        "summary": "Approve top-up request (Admin only)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Top-up request ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Top-up request approved successfully"
+          },
+          "400": {
+            "description": "Cannot approve top-up with current status"
+          },
+          "403": {
+            "description": "Forbidden - ADMIN role required"
+          },
+          "404": {
+            "description": "Top-up request not found"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/admin/topups/{id}/reject": {
+      "post": {
+        "operationId": "AdminController_rejectTopUp",
+        "summary": "Reject top-up request (Admin only)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Top-up request ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectTopUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Top-up request rejected successfully"
+          },
+          "400": {
+            "description": "Cannot reject top-up with current status"
+          },
+          "403": {
+            "description": "Forbidden - ADMIN role required"
+          },
+          "404": {
+            "description": "Top-up request not found"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/admin/withdrawals": {
+      "get": {
+        "operationId": "AdminController_getWithdrawalRequests",
+        "summary": "Get withdrawal requests (Admin only)",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "PENDING",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (starts from 1)",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Withdrawal requests retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - ADMIN role required"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/admin/withdrawals/{id}/approve": {
+      "post": {
+        "operationId": "AdminController_approveWithdrawal",
+        "summary": "Approve withdrawal request (Admin only)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Withdrawal request ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Withdrawal request approved successfully"
+          },
+          "400": {
+            "description": "Cannot approve withdrawal with current status"
+          },
+          "403": {
+            "description": "Forbidden - ADMIN role required"
+          },
+          "404": {
+            "description": "Withdrawal request not found"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/admin/withdrawals/{id}/reject": {
+      "post": {
+        "operationId": "AdminController_rejectWithdrawal",
+        "summary": "Reject withdrawal request (Admin only)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Withdrawal request ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectWithdrawalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Withdrawal request rejected successfully"
+          },
+          "400": {
+            "description": "Cannot reject withdrawal with current status"
+          },
+          "403": {
+            "description": "Forbidden - ADMIN role required"
+          },
+          "404": {
+            "description": "Withdrawal request not found"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/admin/brands": {
+      "get": {
+        "operationId": "AdminController_getBrands",
+        "summary": "Get brands (Admin only)",
+        "parameters": [
+          {
+            "name": "verifyStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "UNVERIFIED",
+              "enum": [
+                "UNVERIFIED",
+                "VERIFIED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (starts from 1)",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Brands retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - ADMIN role required"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/admin/brands/{id}/verify": {
+      "post": {
+        "operationId": "AdminController_verifyBrand",
+        "summary": "Verify or reject brand (Admin only)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Brand ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyBrandDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Brand verification status updated successfully"
+          },
+          "403": {
+            "description": "Forbidden - ADMIN role required"
+          },
+          "404": {
+            "description": "Brand not found"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/admin/creators": {
+      "get": {
+        "operationId": "AdminController_getCreators",
+        "summary": "Get creators (Admin only)",
+        "parameters": [
+          {
+            "name": "verifyStatus",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "UNVERIFIED",
+              "enum": [
+                "UNVERIFIED",
+                "SOCIAL_VERIFIED",
+                "KYC_VERIFIED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (starts from 1)",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Creators retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - ADMIN role required"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/admin/users/{id}/suspend": {
+      "post": {
+        "operationId": "AdminController_suspendUser",
+        "summary": "Suspend or unsuspend user (Admin only)",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "User ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendUserDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User suspension status updated successfully"
+          },
+          "400": {
+            "description": "Cannot suspend admin users"
+          },
+          "403": {
+            "description": "Forbidden - ADMIN role required"
+          },
+          "404": {
+            "description": "User not found"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/admin/campaigns": {
+      "get": {
+        "operationId": "AdminController_getCampaigns",
+        "summary": "Get campaigns (Admin only)",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": "OPEN",
+              "enum": [
+                "DRAFT",
+                "OPEN",
+                "SELECTION",
+                "ONGOING",
+                "COMPLETED"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "brandId",
+            "required": false,
+            "in": "query",
+            "description": "Filter by brand ID",
+            "schema": {
+              "example": "clx123",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (starts from 1)",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Items per page",
+            "schema": {
+              "example": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Campaigns retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - ADMIN role required"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    },
+    "/admin/logs/wallet": {
+      "get": {
+        "operationId": "AdminController_getWalletLogs",
+        "summary": "Get wallet transaction logs (Admin only)",
+        "parameters": [
+          {
+            "name": "type",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wallet logs retrieved successfully"
+          },
+          "403": {
+            "description": "Forbidden - ADMIN role required"
+          }
+        },
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "JWT-auth": []
+          }
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "StyleK Indonesia API",
+    "description": "API docs for StyleK MVP",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Health check endpoints"
+    },
+    {
+      "name": "Auth",
+      "description": "Authentication endpoints"
+    },
+    {
+      "name": "Brands",
+      "description": "Brand management endpoints"
+    },
+    {
+      "name": "Creators",
+      "description": "Creator management endpoints"
+    },
+    {
+      "name": "Campaigns",
+      "description": "Campaign management endpoints"
+    },
+    {
+      "name": "Applications",
+      "description": "Campaign application endpoints"
+    },
+    {
+      "name": "Tasks",
+      "description": "Creator task endpoints"
+    },
+    {
+      "name": "Wallet",
+      "description": "Wallet and transaction endpoints"
+    },
+    {
+      "name": "Admin",
+      "description": "Admin panel endpoints"
+    },
+    {
+      "name": "Notifications",
+      "description": "Notification endpoints"
+    }
+  ],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "JWT-auth": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http",
+        "name": "JWT",
+        "description": "Enter JWT token",
+        "in": "header"
+      }
+    },
+    "schemas": {
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "john@example.com"
+          },
+          "name": {
+            "type": "string",
+            "example": "John Doe"
+          },
+          "password": {
+            "type": "string",
+            "example": "securePassword123",
+            "minLength": 8
+          },
+          "phoneNumber": {
+            "type": "string",
+            "example": "+628123456789"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "BRAND",
+              "CREATOR",
+              "ADMIN"
+            ],
+            "example": "BRAND"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "role"
+        ]
+      },
+      "AuthResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          },
+          "user": {
+            "type": "object",
+            "example": {
+              "id": "clx1234567890",
+              "email": "john@example.com",
+              "name": "John Doe",
+              "role": "BRAND"
+            }
+          }
+        },
+        "required": [
+          "accessToken",
+          "user"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "john@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "securePassword123"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "MeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "clx1234567890"
+          },
+          "email": {
+            "type": "object",
+            "example": "john@example.com",
+            "nullable": true
+          },
+          "name": {
+            "type": "object",
+            "example": "John Doe",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "BRAND",
+              "CREATOR",
+              "ADMIN"
+            ],
+            "example": "BRAND"
+          },
+          "image": {
+            "type": "object",
+            "example": "https://example.com/avatar.jpg",
+            "nullable": true
+          },
+          "phoneNumber": {
+            "type": "object",
+            "example": "+628123456789",
+            "nullable": true
+          },
+          "emailVerified": {
+            "type": "object",
+            "example": "2024-01-01T00:00:00.000Z",
+            "nullable": true
+          },
+          "isSuspended": {
+            "type": "boolean",
+            "example": false
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2024-01-01T00:00:00.000Z"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2024-01-01T00:00:00.000Z"
+          },
+          "hasBrand": {
+            "type": "boolean",
+            "example": false
+          },
+          "hasCreator": {
+            "type": "boolean",
+            "example": false
+          },
+          "brand": {
+            "type": "object",
+            "nullable": true
+          },
+          "creator": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "role",
+          "image",
+          "phoneNumber",
+          "emailVerified",
+          "isSuspended",
+          "createdAt",
+          "updatedAt",
+          "hasBrand",
+          "hasCreator"
+        ]
+      },
+      "CompleteBrandProfileDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "My Awesome Brand"
+          },
+          "brandType": {
+            "type": "string",
+            "enum": [
+              "BRAND",
+              "AGENCY",
+              "ONLINESHOP"
+            ],
+            "example": "BRAND"
+          },
+          "description": {
+            "type": "string",
+            "example": "We sell amazing products"
+          },
+          "category": {
+            "type": "string",
+            "example": "Fashion"
+          },
+          "city": {
+            "type": "string",
+            "example": "Jakarta"
+          },
+          "province": {
+            "type": "string",
+            "example": "DKI Jakarta"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "CompleteCreatorProfileDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "example": "John Creator"
+          },
+          "creatorType": {
+            "type": "string",
+            "enum": [
+              "INDIVIDUAL",
+              "AGENCY_CREATOR"
+            ],
+            "example": "INDIVIDUAL"
+          },
+          "bio": {
+            "type": "string",
+            "example": "Fashion & Lifestyle Content Creator"
+          },
+          "mainNiche": {
+            "type": "string",
+            "example": "Fashion"
+          },
+          "city": {
+            "type": "string",
+            "example": "Jakarta"
+          },
+          "province": {
+            "type": "string",
+            "example": "DKI Jakarta"
+          }
+        },
+        "required": [
+          "displayName"
+        ]
+      },
+      "UpdateBrandDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "My Awesome Brand"
+          },
+          "brandType": {
+            "type": "string",
+            "enum": [
+              "BRAND",
+              "AGENCY",
+              "ONLINESHOP"
+            ],
+            "example": "BRAND"
+          },
+          "logoUrl": {
+            "type": "string",
+            "example": "https://example.com/logo.png"
+          },
+          "bannerUrl": {
+            "type": "string",
+            "example": "https://example.com/banner.png"
+          },
+          "description": {
+            "type": "string",
+            "example": "We sell amazing products"
+          },
+          "category": {
+            "type": "string",
+            "example": "Fashion"
+          },
+          "city": {
+            "type": "string",
+            "example": "Jakarta"
+          },
+          "province": {
+            "type": "string",
+            "example": "DKI Jakarta"
+          }
+        }
+      },
+      "BrandChannelDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "SHOPEE",
+              "TOKOPEDIA",
+              "TIKTOK_SHOP",
+              "INSTAGRAM",
+              "WEBSITE",
+              "OTHER"
+            ],
+            "example": "SHOPEE"
+          },
+          "label": {
+            "type": "string",
+            "example": "Shopee Official Store"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://shopee.co.id/brand-name"
+          }
+        },
+        "required": [
+          "type",
+          "url"
+        ]
+      },
+      "UpdateChannelsDto": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrandChannelDto"
+            }
+          }
+        },
+        "required": [
+          "channels"
+        ]
+      },
+      "VerifyRequestDto": {
+        "type": "object",
+        "properties": {
+          "documentUrl": {
+            "type": "string",
+            "example": "https://example.com/verification-doc.pdf"
+          },
+          "notes": {
+            "type": "string",
+            "example": "Additional notes for verification"
+          }
+        },
+        "required": [
+          "documentUrl"
+        ]
+      },
+      "CampaignDeliverableDto": {
+        "type": "object",
+        "properties": {
+          "deliverableType": {
+            "type": "string",
+            "enum": [
+              "INSTAGRAM_POST",
+              "INSTAGRAM_REELS",
+              "INSTAGRAM_STORY",
+              "TIKTOK_VIDEO",
+              "YOUTUBE_SHORT",
+              "YOUTUBE_VIDEO",
+              "MARKETPLACE_REVIEW",
+              "BLOG_ARTICLE"
+            ],
+            "example": "INSTAGRAM_REELS"
+          },
+          "quantity": {
+            "type": "number",
+            "example": 1,
+            "minimum": 1
+          },
+          "captionGuideline": {
+            "type": "string",
+            "example": "Create engaging content showcasing the product features"
+          },
+          "requiredHashtags": {
+            "example": [
+              "#stylek",
+              "#fashion"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requiredMentions": {
+            "example": [
+              "@brandname"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "promoCodeOrLink": {
+            "type": "string",
+            "example": "PROMO123"
+          }
+        },
+        "required": [
+          "deliverableType",
+          "quantity"
+        ]
+      },
+      "CreateCampaignDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Summer Fashion Collection Campaign"
+          },
+          "goals": {
+            "type": "array",
+            "example": [
+              "BRAND_AWARENESS",
+              "SOCIAL_CONTENT"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "BRAND_AWARENESS",
+                "REVIEW_MARKETPLACE",
+                "SOCIAL_CONTENT",
+                "TRAFFIC_TO_STORE",
+                "COLLECT_UGC"
+              ]
+            }
+          },
+          "campaignType": {
+            "type": "string",
+            "enum": [
+              "PRODUCT_SEEDING",
+              "STORE_VISIT",
+              "DELIVERY_REVIEW"
+            ],
+            "example": "PRODUCT_SEEDING"
+          },
+          "promoType": {
+            "type": "string",
+            "enum": [
+              "PHYSICAL_PRODUCT",
+              "STORE_VISIT",
+              "SERVICE"
+            ],
+            "example": "PHYSICAL_PRODUCT"
+          },
+          "productName": {
+            "type": "string",
+            "example": "Summer Dress Collection"
+          },
+          "productImages": {
+            "example": [
+              "https://example.com/product1.jpg",
+              "https://example.com/product2.jpg"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "productLink": {
+            "type": "string",
+            "example": "https://shopee.co.id/product-link"
+          },
+          "normalPrice": {
+            "type": "number",
+            "example": 299000
+          },
+          "rewardType": {
+            "type": "string",
+            "enum": [
+              "FREE_PRODUCT",
+              "FREE_PRODUCT_PLUS_FEE",
+              "CASHBACK_AFTER_PURCHASE"
+            ],
+            "example": "FREE_PRODUCT_PLUS_FEE"
+          },
+          "feePerCreator": {
+            "type": "number",
+            "example": 50000
+          },
+          "estimatedProductValue": {
+            "type": "number",
+            "example": 150000
+          },
+          "slots": {
+            "type": "number",
+            "example": 10,
+            "minimum": 1
+          },
+          "eligibleRegions": {
+            "example": [
+              "Jakarta",
+              "Bandung",
+              "Surabaya"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "applyStartDate": {
+            "type": "string",
+            "example": "2024-06-01T00:00:00Z"
+          },
+          "applyEndDate": {
+            "type": "string",
+            "example": "2024-06-15T23:59:59Z"
+          },
+          "announcementDate": {
+            "type": "string",
+            "example": "2024-06-20T00:00:00Z"
+          },
+          "postDeadline": {
+            "type": "string",
+            "example": "2024-07-01T23:59:59Z"
+          },
+          "requirePreApproval": {
+            "type": "boolean",
+            "example": false
+          },
+          "briefAttachmentUrl": {
+            "type": "string",
+            "example": "https://example.com/brief.pdf"
+          },
+          "deliverables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignDeliverableDto"
+            }
+          }
+        },
+        "required": [
+          "title",
+          "goals",
+          "campaignType",
+          "promoType",
+          "productName",
+          "productImages",
+          "rewardType",
+          "slots",
+          "eligibleRegions",
+          "applyStartDate",
+          "applyEndDate",
+          "postDeadline",
+          "deliverables"
+        ]
+      },
+      "UpdateCampaignDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Summer Fashion Collection Campaign"
+          },
+          "goals": {
+            "type": "array",
+            "example": [
+              "BRAND_AWARENESS",
+              "SOCIAL_CONTENT"
+            ],
+            "items": {
+              "type": "string",
+              "enum": [
+                "BRAND_AWARENESS",
+                "REVIEW_MARKETPLACE",
+                "SOCIAL_CONTENT",
+                "TRAFFIC_TO_STORE",
+                "COLLECT_UGC"
+              ]
+            }
+          },
+          "campaignType": {
+            "type": "string",
+            "enum": [
+              "PRODUCT_SEEDING",
+              "STORE_VISIT",
+              "DELIVERY_REVIEW"
+            ],
+            "example": "PRODUCT_SEEDING"
+          },
+          "promoType": {
+            "type": "string",
+            "enum": [
+              "PHYSICAL_PRODUCT",
+              "STORE_VISIT",
+              "SERVICE"
+            ],
+            "example": "PHYSICAL_PRODUCT"
+          },
+          "productName": {
+            "type": "string",
+            "example": "Summer Dress Collection"
+          },
+          "productImages": {
+            "example": [
+              "https://example.com/product1.jpg",
+              "https://example.com/product2.jpg"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "productLink": {
+            "type": "string",
+            "example": "https://shopee.co.id/product-link"
+          },
+          "normalPrice": {
+            "type": "number",
+            "example": 299000
+          },
+          "rewardType": {
+            "type": "string",
+            "enum": [
+              "FREE_PRODUCT",
+              "FREE_PRODUCT_PLUS_FEE",
+              "CASHBACK_AFTER_PURCHASE"
+            ],
+            "example": "FREE_PRODUCT_PLUS_FEE"
+          },
+          "feePerCreator": {
+            "type": "number",
+            "example": 50000
+          },
+          "estimatedProductValue": {
+            "type": "number",
+            "example": 150000
+          },
+          "slots": {
+            "type": "number",
+            "example": 10,
+            "minimum": 1
+          },
+          "eligibleRegions": {
+            "example": [
+              "Jakarta",
+              "Bandung",
+              "Surabaya"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "applyStartDate": {
+            "type": "string",
+            "example": "2024-06-01T00:00:00Z"
+          },
+          "applyEndDate": {
+            "type": "string",
+            "example": "2024-06-15T23:59:59Z"
+          },
+          "announcementDate": {
+            "type": "string",
+            "example": "2024-06-20T00:00:00Z"
+          },
+          "postDeadline": {
+            "type": "string",
+            "example": "2024-07-01T23:59:59Z"
+          },
+          "requirePreApproval": {
+            "type": "boolean",
+            "example": false
+          },
+          "briefAttachmentUrl": {
+            "type": "string",
+            "example": "https://example.com/brief.pdf"
+          },
+          "deliverables": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignDeliverableDto"
+            }
+          }
+        }
+      },
+      "SubmitDraftDto": {
+        "type": "object",
+        "properties": {
+          "draftAssetLink": {
+            "type": "string",
+            "example": "https://drive.google.com/file/d/example"
+          },
+          "draftCaption": {
+            "type": "string",
+            "example": "Check out this amazing product! #stylek @brandname"
+          }
+        },
+        "required": [
+          "draftAssetLink",
+          "draftCaption"
+        ]
+      },
+      "SubmitLiveDto": {
+        "type": "object",
+        "properties": {
+          "livePostLink": {
+            "type": "string",
+            "example": "https://instagram.com/p/example"
+          },
+          "liveScreenshotLink": {
+            "type": "string",
+            "example": "https://drive.google.com/file/d/screenshot"
+          }
+        },
+        "required": [
+          "livePostLink"
+        ]
+      },
+      "ReviewDraftDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REQUEST_REVISION"
+            ],
+            "example": "APPROVE"
+          },
+          "note": {
+            "type": "string",
+            "example": "Great content! Please proceed with posting."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "ReviewLiveDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT",
+              "REQUEST_REVISION"
+            ],
+            "example": "APPROVE"
+          },
+          "note": {
+            "type": "string",
+            "example": "Content approved! Great work."
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "TopUpRequestDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "example": 1000000,
+            "description": "Amount in Rupiah"
+          },
+          "proofImageUrl": {
+            "type": "string",
+            "example": "https://example.com/proof.jpg"
+          }
+        },
+        "required": [
+          "amount"
+        ]
+      },
+      "WithdrawalRequestDto": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "example": 100000,
+            "description": "Amount in Rupiah (minimum 50000)"
+          }
+        },
+        "required": [
+          "amount"
+        ]
+      },
+      "UpdateCreatorDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "example": "John Creator"
+          },
+          "creatorType": {
+            "type": "string",
+            "enum": [
+              "INDIVIDUAL",
+              "AGENCY_CREATOR"
+            ],
+            "example": "INDIVIDUAL"
+          },
+          "avatarUrl": {
+            "type": "string",
+            "example": "https://example.com/avatar.jpg"
+          },
+          "bio": {
+            "type": "string",
+            "example": "Fashion & Lifestyle Content Creator"
+          },
+          "mainNiche": {
+            "type": "string",
+            "example": "Fashion"
+          },
+          "additionalNiches": {
+            "example": [
+              "Beauty",
+              "Lifestyle"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "city": {
+            "type": "string",
+            "example": "Jakarta"
+          },
+          "province": {
+            "type": "string",
+            "example": "DKI Jakarta"
+          },
+          "gender": {
+            "type": "string",
+            "example": "Male"
+          },
+          "ageRange": {
+            "type": "string",
+            "enum": [
+              "AGE_18_24",
+              "AGE_25_34",
+              "AGE_35_44",
+              "AGE_45_54",
+              "AGE_55_PLUS"
+            ],
+            "example": "AGE_25_34"
+          }
+        }
+      },
+      "CreatorPlatformDto": {
+        "type": "object",
+        "properties": {
+          "platformType": {
+            "type": "string",
+            "enum": [
+              "INSTAGRAM",
+              "TIKTOK",
+              "YOUTUBE",
+              "BLOG",
+              "X_TWITTER"
+            ],
+            "example": "INSTAGRAM"
+          },
+          "handle": {
+            "type": "string",
+            "example": "@johncreator"
+          },
+          "profileUrl": {
+            "type": "string",
+            "example": "https://instagram.com/johncreator"
+          },
+          "followers": {
+            "type": "number",
+            "example": 50000
+          },
+          "avgViews": {
+            "type": "number",
+            "example": 10000
+          },
+          "avgLikes": {
+            "type": "number",
+            "example": 500
+          },
+          "isPrimary": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "platformType",
+          "handle",
+          "profileUrl",
+          "followers"
+        ]
+      },
+      "UpdatePlatformsDto": {
+        "type": "object",
+        "properties": {
+          "platforms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatorPlatformDto"
+            }
+          }
+        },
+        "required": [
+          "platforms"
+        ]
+      },
+      "UpdateBankDto": {
+        "type": "object",
+        "properties": {
+          "bankAccountName": {
+            "type": "string",
+            "example": "John Doe"
+          },
+          "bankAccountNumber": {
+            "type": "string",
+            "example": "1234567890"
+          },
+          "bankName": {
+            "type": "string",
+            "example": "Bank BCA"
+          }
+        },
+        "required": [
+          "bankAccountName",
+          "bankAccountNumber",
+          "bankName"
+        ]
+      },
+      "ApplyCampaignDto": {
+        "type": "object",
+        "properties": {
+          "selectedPlatform": {
+            "type": "string",
+            "enum": [
+              "INSTAGRAM",
+              "TIKTOK",
+              "YOUTUBE",
+              "BLOG",
+              "X_TWITTER"
+            ],
+            "example": "INSTAGRAM"
+          },
+          "selectedPlatformHandle": {
+            "type": "string",
+            "example": "@johncreator"
+          },
+          "applyNote": {
+            "type": "string",
+            "example": "I have experience creating fashion content and my audience matches your target demographic."
+          },
+          "sampleContentUrls": {
+            "example": [
+              "https://instagram.com/p/example1",
+              "https://instagram.com/p/example2"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "selectedPlatform"
+        ]
+      },
+      "RejectTopUpDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Proof of payment is unclear"
+          }
+        }
+      },
+      "RejectWithdrawalDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "Bank account details do not match"
+          }
+        }
+      },
+      "VerifyBrandDto": {
+        "type": "object",
+        "properties": {
+          "verifyStatus": {
+            "type": "string",
+            "enum": [
+              "UNVERIFIED",
+              "VERIFIED"
+            ],
+            "example": "VERIFIED"
+          },
+          "rejectReason": {
+            "type": "string",
+            "example": "Brand verification documents are incomplete"
+          }
+        },
+        "required": [
+          "verifyStatus"
+        ]
+      },
+      "SuspendUserDto": {
+        "type": "object",
+        "properties": {
+          "isSuspended": {
+            "type": "boolean",
+            "example": true,
+            "description": "Suspend status"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Violation of terms of service"
+          }
+        },
+        "required": [
+          "isSuspended"
+        ]
+      }
+    }
+  }
+}

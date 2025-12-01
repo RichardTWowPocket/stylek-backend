@@ -68,6 +68,21 @@ export class WalletService {
     return topUpRequest;
   }
 
+  async getBrandWalletSummary(userId: string) {
+    const brand = await this.prisma.brand.findUnique({
+      where: { ownerId: userId },
+    });
+
+    if (!brand) {
+      throw new NotFoundException('Brand profile not found');
+    }
+
+    return {
+      availableBalance: brand.availableBalance,
+      lockedBalance: brand.lockedBalance,
+    };
+  }
+
   async getBrandTransactions(userId: string, query: BrandTransactionQueryDto) {
     // Get brand
     const brand = await this.prisma.brand.findUnique({
@@ -79,7 +94,7 @@ export class WalletService {
     }
 
     const page = query.page || 1;
-    const limit = query.limit || 20;
+    const limit = query.limit || query.pageSize || 20;
     const skip = (page - 1) * limit;
 
     const where: any = {
@@ -113,6 +128,50 @@ export class WalletService {
 
     return {
       data: transactions,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  async getBrandTopUpRequests(userId: string, query: { status?: TopUpStatus; page?: number; limit?: number }) {
+    const brand = await this.prisma.brand.findUnique({
+      where: { ownerId: userId },
+    });
+
+    if (!brand) {
+      throw new NotFoundException('Brand profile not found');
+    }
+
+    const page = query.page || 1;
+    const limit = query.limit || 10;
+    const skip = (page - 1) * limit;
+
+    const where: any = {
+      brandId: brand.id,
+    };
+
+    if (query.status) {
+      where.status = query.status;
+    }
+
+    const [topUps, total] = await Promise.all([
+      this.prisma.brandTopUpRequest.findMany({
+        where,
+        orderBy: {
+          createdAt: 'desc',
+        },
+        skip,
+        take: limit,
+      }),
+      this.prisma.brandTopUpRequest.count({ where }),
+    ]);
+
+    return {
+      data: topUps,
       meta: {
         total,
         page,
@@ -648,6 +707,81 @@ export class WalletService {
     return result;
   }
 
+  async getCreatorWalletSummary(userId: string) {
+    const creator = await this.prisma.creator.findUnique({
+      where: { userId },
+    });
+
+    if (!creator) {
+      throw new NotFoundException('Creator profile not found');
+    }
+
+    return {
+      walletBalance: creator.walletBalance,
+      pendingEarnings: creator.pendingEarnings,
+      lifetimeEarnings: creator.lifetimeEarnings || 0,
+    };
+  }
+
+  async getCreatorTransactions(userId: string, query: CreatorTransactionQueryDto) {
+    // Get creator
+    const creator = await this.prisma.creator.findUnique({
+      where: { userId },
+    });
+
+    if (!creator) {
+      throw new NotFoundException('Creator profile not found');
+    }
+
+    const page = query.page || 1;
+    const limit = query.limit || query.pageSize || 20;
+    const skip = (page - 1) * limit;
+
+    const where: any = {
+      creatorId: creator.id,
+    };
+
+    if (query.type) {
+      where.type = query.type;
+    }
+
+    const [transactions, total] = await Promise.all([
+      this.prisma.creatorWalletTransaction.findMany({
+        where,
+        include: {
+          performedByUser: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
+          },
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+        skip,
+        take: limit,
+      }),
+      this.prisma.creatorWalletTransaction.count({ where }),
+    ]);
+
+    return {
+      data: transactions.map((t) => ({
+        id: t.id,
+        type: t.type,
+        amount: t.amount,
+        description: t.description,
+        relatedCampaignId: t.relatedCampaignId,
+        relatedTaskId: t.relatedTaskId,
+        createdAt: t.createdAt.toISOString(),
+      })),
+      total,
+      page,
+      pageSize: limit,
+    };
+  }
+
   async getCreatorWallet(userId: string, query: CreatorTransactionQueryDto) {
     // Get creator
     const creator = await this.prisma.creator.findUnique({
@@ -704,6 +838,53 @@ export class WalletService {
           totalPages: Math.ceil(total / limit),
         },
       },
+    };
+  }
+
+  async getCreatorWithdrawalRequests(userId: string, query: { status?: WithdrawalStatus; page?: number; limit?: number; pageSize?: number }) {
+    const creator = await this.prisma.creator.findUnique({
+      where: { userId },
+    });
+
+    if (!creator) {
+      throw new NotFoundException('Creator profile not found');
+    }
+
+    const page = query.page || 1;
+    const limit = query.limit || 10;
+    const skip = (page - 1) * limit;
+
+    const where: any = {
+      creatorId: creator.id,
+    };
+
+    if (query.status) {
+      where.status = query.status;
+    }
+
+    const [withdrawals, total] = await Promise.all([
+      this.prisma.withdrawalRequest.findMany({
+        where,
+        orderBy: {
+          createdAt: 'desc',
+        },
+        skip,
+        take: limit,
+      }),
+      this.prisma.withdrawalRequest.count({ where }),
+    ]);
+
+    return {
+      data: withdrawals.map((w) => ({
+        id: w.id,
+        amount: w.amount,
+        status: w.status,
+        createdAt: w.createdAt.toISOString(),
+        processedAt: w.processedAt?.toISOString(),
+      })),
+      total,
+      page,
+      pageSize: limit,
     };
   }
 

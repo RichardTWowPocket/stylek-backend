@@ -230,5 +230,46 @@ export class AdminController {
   ) {
     return this.adminService.getWalletLogs({ type, page, limit });
   }
+
+  @Get('summary')
+  @ApiOperation({ summary: 'Get admin dashboard summary' })
+  @ApiResponse({
+    status: 200,
+    description: 'Admin summary retrieved successfully',
+  })
+  @ApiResponse({ status: 403, description: 'Forbidden - ADMIN role required' })
+  async getAdminSummary() {
+    return this.adminService.getAdminSummary();
+  }
+
+  @Get('brands/:id')
+  @ApiOperation({ summary: 'Get brand detail (Admin only)' })
+  @ApiParam({ name: 'id', description: 'Brand ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Brand detail retrieved successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Brand not found' })
+  @ApiResponse({ status: 403, description: 'Forbidden - ADMIN role required' })
+  async getBrandDetail(@Param('id') brandId: string) {
+    return this.adminService.getBrandDetail(brandId);
+  }
+
+  @Get('users')
+  @ApiOperation({ summary: 'Get users (Admin only)' })
+  @ApiResponse({
+    status: 200,
+    description: 'Users retrieved successfully',
+  })
+  @ApiResponse({ status: 403, description: 'Forbidden - ADMIN role required' })
+  async getUsers(
+    @Query('role') role?: string,
+    @Query('status') status?: string,
+    @Query('search') search?: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    return this.adminService.getUsers({ role, status, search, page, limit });
+  }
 }
 

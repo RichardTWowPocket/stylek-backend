@@ -8,7 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { UpdateBrandDto } from './dto/update-brand.dto';
 import { UpdateChannelsDto } from './dto/update-channels.dto';
 import { VerifyRequestDto } from './dto/verify-request.dto';
-import { BrandVerifyStatus } from '@prisma/client';
+import { BrandVerifyStatus, CampaignStatus, TaskStatus } from '@prisma/client';
 import { CampaignsService } from '../campaigns/campaigns.service';
 
 @Injectable()
@@ -152,8 +152,75 @@ export class BrandsService {
     };
   }
 
-  async getBrandCampaigns(userId: string) {
-    return this.campaignsService.getBrandCampaigns(userId);
+  async getBrandCampaigns(
+    userId: string,
+    query: {
+      status?: any;
+      search?: string;
+      page?: number;
+      limit?: number;
+      pageSize?: number;
+    } = {},
+  ) {
+    return this.campaignsService.getBrandCampaigns(userId, query);
+  }
+
+  async getBrandCampaignSummary(userId: string) {
+    const brand = await this.prisma.brand.findUnique({
+      where: { ownerId: userId },
+    });
+
+    if (!brand) {
+      throw new NotFoundException('Brand profile not found');
+    }
+
+    // Get active campaigns count (ONGOING status)
+    const activeCount = await this.prisma.campaign.count({
+      where: {
+        brandId: brand.id,
+        status: CampaignStatus.ONGOING,
+      },
+    });
+
+    // Get pending review count (tasks with DRAFT_SUBMITTED or LIVE_SUBMITTED status)
+    const pendingReviewCount = await this.prisma.creatorTask.count({
+      where: {
+        application: {
+          campaign: {
+            brandId: brand.id,
+          },
+        },
+        status: {
+          in: [TaskStatus.DRAFT_SUBMITTED, TaskStatus.LIVE_SUBMITTED],
+        },
+      },
+    });
+
+    // Get recent campaigns (last 5)
+    const recentCampaigns = await this.prisma.campaign.findMany({
+      where: {
+        brandId: brand.id,
+      },
+      select: {
+        id: true,
+        title: true,
+        status: true,
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+      take: 5,
+    });
+
+    return {
+      activeCount,
+      pendingReviewCount,
+      recentCampaigns: recentCampaigns.map((campaign) => ({
+        id: campaign.id,
+        title: campaign.title,
+        status: campaign.status,
+      })),
+    };
   }
 }
 

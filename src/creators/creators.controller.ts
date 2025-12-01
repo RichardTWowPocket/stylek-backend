@@ -4,6 +4,7 @@ import {
   Put,
   Body,
   Query,
+  Param,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -14,6 +15,7 @@ import {
   ApiResponse,
   ApiBearerAuth,
   ApiQuery,
+  ApiParam,
 } from '@nestjs/swagger';
 import { CreatorsService } from './creators.service';
 import { UpdateCreatorDto } from './dto/update-creator.dto';
@@ -136,6 +138,8 @@ export class CreatorsController {
   @Roles(UserRole.CREATOR)
   @ApiOperation({ summary: 'Get creator tasks' })
   @ApiQuery({ name: 'status', required: false, description: 'Filter by task status' })
+  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number' })
+  @ApiQuery({ name: 'pageSize', required: false, type: Number, description: 'Items per page' })
   @ApiResponse({
     status: 200,
     description: 'Tasks retrieved successfully',
@@ -145,8 +149,41 @@ export class CreatorsController {
   async getCreatorTasks(
     @CurrentUser() user: JwtUser,
     @Query('status') status?: string,
+    @Query('page') page?: number,
+    @Query('pageSize') pageSize?: number,
   ) {
-    return this.creatorsService.getCreatorTasks(user.id, status);
+    return this.creatorsService.getCreatorTasks(user.id, { status, page, pageSize });
+  }
+
+  @Get('me/campaigns/summary')
+  @Roles(UserRole.CREATOR)
+  @ApiOperation({ summary: 'Get creator campaign summary' })
+  @ApiResponse({
+    status: 200,
+    description: 'Campaign summary retrieved successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Creator profile not found' })
+  @ApiResponse({ status: 403, description: 'Forbidden - CREATOR role required' })
+  async getCreatorCampaignSummary(@CurrentUser() user: JwtUser) {
+    return this.creatorsService.getCreatorCampaignSummary(user.id);
+  }
+
+  @Get(':id/public')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.BRAND)
+  @ApiOperation({ summary: 'Get creator public profile (for brand view)' })
+  @ApiParam({ name: 'id', description: 'Creator ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Creator public profile retrieved successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Creator profile not found' })
+  @ApiResponse({ status: 403, description: 'Forbidden - BRAND role required' })
+  async getCreatorPublicProfile(
+    @CurrentUser() user: JwtUser,
+    @Param('id') creatorId: string,
+  ) {
+    return this.creatorsService.getCreatorPublicProfile(creatorId);
   }
 }
 

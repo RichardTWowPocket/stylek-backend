@@ -108,6 +108,7 @@ enum TaskStatus {
   LIVE_SUBMITTED
   LIVE_APPROVED
   LIVE_REJECTED
+  LIVE_REVISION_REQUESTED
 }
 
 enum TopUpStatus {

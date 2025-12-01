@@ -28,22 +28,70 @@ export class NotificationsService {
     });
   }
 
-  async getUserNotifications(userId: string, isRead?: boolean) {
+  async getUserNotifications(
+    userId: string,
+    isRead?: boolean,
+    page: number = 1,
+    pageSize: number = 20,
+  ) {
     const where: any = { userId };
 
     if (isRead !== undefined) {
       where.isRead = isRead;
     }
 
-    const notifications = await this.prisma.notification.findMany({
-      where,
-      orderBy: {
-        createdAt: 'desc',
-      },
-      take: 50, // Limit to recent 50 notifications
-    });
+    const skip = (page - 1) * pageSize;
 
-    return notifications;
+    const [notifications, total] = await Promise.all([
+      this.prisma.notification.findMany({
+        where,
+        orderBy: {
+          createdAt: 'desc',
+        },
+        skip,
+        take: pageSize,
+      }),
+      this.prisma.notification.count({ where }),
+    ]);
+
+    // Map notification types to frontend categories
+    const mapNotificationType = (type: NotificationType): 'CAMPAIGN' | 'WALLET' | 'SYSTEM' => {
+      if (
+        type === NotificationType.CAMPAIGN_APPLIED ||
+        type === NotificationType.CAMPAIGN_ACCEPTED ||
+        type === NotificationType.CAMPAIGN_REJECTED ||
+        type === NotificationType.CAMPAIGN_INVITATION ||
+        type === NotificationType.CONTENT_DRAFT_REVIEWED ||
+        type === NotificationType.CONTENT_LIVE_REVIEWED
+      ) {
+        return 'CAMPAIGN';
+      }
+      if (
+        type === NotificationType.WALLET_REWARD_RECEIVED ||
+        type === NotificationType.WITHDRAWAL_STATUS_CHANGED
+      ) {
+        return 'WALLET';
+      }
+      return 'SYSTEM';
+    };
+
+    // Transform notifications to match frontend interface
+    const transformedNotifications = notifications.map((notification) => ({
+      id: notification.id,
+      title: notification.title,
+      body: notification.body || undefined,
+      type: mapNotificationType(notification.type),
+      isRead: notification.isRead,
+      createdAt: notification.createdAt.toISOString(),
+      data: notification.data ? (typeof notification.data === 'string' ? JSON.parse(notification.data) : notification.data) : undefined,
+    }));
+
+    return {
+      data: transformedNotifications,
+      total,
+      page,
+      pageSize,
+    };
   }
 
   async markAsRead(userId: string, notificationId: string) {
@@ -186,6 +234,20 @@ export class NotificationsService {
       title,
       body,
       { status, amount, reason },
+    );
+  }
+
+  async notifyCampaignInvitation(creatorUserId: string, campaignTitle: string, brandName: string, applicationId: string, message?: string) {
+    const body = message
+      ? `${brandName} invited you to their campaign "${campaignTitle}". ${message}`
+      : `${brandName} invited you to their campaign "${campaignTitle}"`;
+
+    return this.createNotification(
+      creatorUserId,
+      NotificationType.CAMPAIGN_INVITATION,
+      'Campaign Invitation',
+      body,
+      { applicationId, campaignTitle, brandName, message },
     );
   }
 }

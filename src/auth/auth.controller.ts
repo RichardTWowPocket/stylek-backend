@@ -24,9 +24,12 @@ import {
 import { AuthResponseDto } from './dto/auth-response.dto';
 import { MeResponseDto } from './dto/me-response.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtUser } from '../common/types/jwt-user.type';
 import { Public } from '../common/decorators/public.decorator';
+import { UserRole } from '@prisma/client';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -90,7 +93,8 @@ export class AuthController {
   }
 
   @Post('complete-brand-profile')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.BRAND)
   @ApiBearerAuth('JWT-auth')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Complete brand profile setup' })
@@ -100,6 +104,7 @@ export class AuthController {
   })
   @ApiResponse({ status: 400, description: 'Brand profile already exists' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - BRAND role required' })
   async completeBrandProfile(
     @CurrentUser() user: JwtUser,
     @Body() dto: CompleteBrandProfileDto,
@@ -108,7 +113,8 @@ export class AuthController {
   }
 
   @Post('complete-creator-profile')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.CREATOR)
   @ApiBearerAuth('JWT-auth')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Complete creator profile setup' })
@@ -118,6 +124,7 @@ export class AuthController {
   })
   @ApiResponse({ status: 400, description: 'Creator profile already exists' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - CREATOR role required' })
   async completeCreatorProfile(
     @CurrentUser() user: JwtUser,
     @Body() dto: CompleteCreatorProfileDto,

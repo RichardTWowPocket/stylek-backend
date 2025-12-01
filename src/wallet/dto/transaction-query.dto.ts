@@ -1,6 +1,6 @@
-import { IsOptional, IsEnum, IsInt } from 'class-validator';
+import { IsOptional, IsEnum, IsInt, IsNumberString } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { BrandWalletTransactionType, CreatorWalletTransactionType } from '@prisma/client';
 
 export class BrandTransactionQueryDto {
@@ -21,6 +21,11 @@ export class BrandTransactionQueryDto {
   @IsOptional()
   @Transform(({ value }) => parseInt(value))
   limit?: number;
+
+  @ApiPropertyOptional({ example: 20, description: 'Items per page (alias for limit)' })
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  pageSize?: number;
 }
 
 export class CreatorTransactionQueryDto {
@@ -41,5 +46,10 @@ export class CreatorTransactionQueryDto {
   @IsOptional()
   @Transform(({ value }) => parseInt(value))
   limit?: number;
+
+  @ApiPropertyOptional({ example: 20, description: 'Items per page (alias for limit)' })
+  @IsOptional()
+  @Transform(({ value }) => parseInt(value))
+  pageSize?: number;
 }
 

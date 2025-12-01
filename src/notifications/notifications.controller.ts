@@ -30,8 +30,10 @@ export class NotificationsController {
   constructor(private readonly notificationsService: NotificationsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Get user notifications' })
+  @ApiOperation({ summary: 'Get user notifications (paginated)' })
   @ApiQuery({ name: 'isRead', required: false, type: Boolean, description: 'Filter by read status' })
+  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Page number (starts from 1)' })
+  @ApiQuery({ name: 'pageSize', required: false, type: Number, description: 'Items per page' })
   @ApiResponse({
     status: 200,
     description: 'Notifications retrieved successfully',
@@ -40,9 +42,13 @@ export class NotificationsController {
   async getNotifications(
     @CurrentUser() user: JwtUser,
     @Query('isRead') isRead?: string,
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
   ) {
     const isReadFilter = isRead === 'true' ? true : isRead === 'false' ? false : undefined;
-    return this.notificationsService.getUserNotifications(user.id, isReadFilter);
+    const pageNum = page ? parseInt(page, 10) : 1;
+    const pageSizeNum = pageSize ? parseInt(pageSize, 10) : 20;
+    return this.notificationsService.getUserNotifications(user.id, isReadFilter, pageNum, pageSizeNum);
   }
 
   @Post(':id/read')

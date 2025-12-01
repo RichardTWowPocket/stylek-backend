@@ -13,6 +13,8 @@ async function generateOpenAPISpec() {
     .setTitle('StyleK Indonesia API')
     .setDescription('API docs for StyleK MVP')
     .setVersion('1.0')
+    .addServer('http://localhost:4000/api', 'Development Server')
+    .addServer('https://api.stylek.id/api', 'Production Server')
     .addBearerAuth(
       {
         type: 'http',
@@ -52,5 +54,7 @@ generateOpenAPISpec().catch((error) => {
   console.error('❌ Error generating OpenAPI spec:', error);
   process.exit(1);
 });
+
+
 
 

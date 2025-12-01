@@ -221,6 +221,9 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
 
+    // Check if user has profile based on their role
+    const hasProfile = await this.checkHasProfile(user.id, user.role);
+
     return {
       id: user.id,
       email: user.email,
@@ -234,6 +237,7 @@ export class AuthService {
       updatedAt: user.updatedAt,
       hasBrand: !!user.brand,
       hasCreator: !!user.creator,
+      hasProfile,
       brand: user.brand,
       creator: user.creator,
     };

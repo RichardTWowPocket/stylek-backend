@@ -120,7 +120,7 @@ export class ApplicationsService {
     }
 
     const page = query.page || 1;
-    const limit = query.limit || 20;
+    const limit = query.limit || query.pageSize || 20;
     const skip = (page - 1) * limit;
 
     const where: any = {
@@ -174,18 +174,57 @@ export class ApplicationsService {
       this.prisma.campaignApplication.count({ where }),
     ]);
 
-    return {
-      data: applications,
-      meta: {
-        total,
-        page,
-        limit,
-        totalPages: Math.ceil(total / limit),
+    // Transform applications to match frontend expectations
+    const transformedApplications = applications.map((app) => ({
+      id: app.id,
+      status: app.status,
+      selectedPlatform: app.selectedPlatform,
+      selectedPlatformHandle: app.selectedPlatformHandle,
+      applyNote: app.applyNote,
+      sampleContentUrls: app.sampleContentUrls || [],
+      createdAt: app.createdAt.toISOString(),
+      updatedAt: app.updatedAt.toISOString(),
+      campaign: {
+        id: app.campaign.id,
+        title: app.campaign.title,
+        status: app.campaign.status,
+        campaignType: app.campaign.campaignType,
+        productName: app.campaign.productName,
+        productImages: app.campaign.productImages,
+        rewardType: app.campaign.rewardType,
+        feePerCreator: app.campaign.feePerCreator,
+        estimatedProductValue: app.campaign.estimatedProductValue,
+        applyEndDate: app.campaign.applyEndDate.toISOString(),
+        postDeadline: app.campaign.postDeadline.toISOString(),
+        brand: app.campaign.brand,
       },
+      tasks: app.tasks.map((task) => ({
+        id: task.id,
+        status: task.status,
+        deliverableType: task.deliverableType,
+      })),
+    }));
+
+    return {
+      data: transformedApplications,
+      total,
+      page,
+      pageSize: limit,
     };
   }
 
-  async getCampaignApplicants(userId: string, campaignId: string) {
+  async getCampaignApplicants(
+    userId: string,
+    campaignId: string,
+    query: {
+      status?: ApplicationStatus;
+      platform?: SocialPlatformType;
+      search?: string;
+      page?: number;
+      limit?: number;
+      pageSize?: number;
+    } = {},
+  ) {
     // Get brand ID and verify ownership
     const brandId = await this.authorizationService.getBrandIdForUser(userId);
     await this.authorizationService.ensureBrandOwnsCampaign(brandId, campaignId);
@@ -218,35 +257,130 @@ export class ApplicationsService {
       .map((d) => deliverableToPlatform[d.deliverableType] || SocialPlatformType.INSTAGRAM)
       .filter((value, index, self) => self.indexOf(value) === index); // Remove duplicates
 
-    // Get applicants
-    const applicants = await this.prisma.campaignApplication.findMany({
-      where: { campaignId: campaign.id },
-      include: {
-        creator: {
-          include: {
-            platforms: {
-              where: platformTypes.length > 0 ? {
-                platformType: {
-                  in: platformTypes,
-                },
-              } : undefined,
+    // Build where clause for filtering
+    const page = query.page || 1;
+    const limit = query.pageSize || query.limit || 20;
+    const skip = (page - 1) * limit;
+
+    const where: any = {
+      campaignId: campaign.id,
+    };
+
+    // Filter by status
+    if (query.status) {
+      where.status = query.status;
+    }
+
+    // Filter by platform
+    if (query.platform) {
+      where.selectedPlatform = query.platform;
+    }
+
+    // Filter by search (creator name or apply note)
+    if (query.search) {
+      where.OR = [
+        {
+          creator: {
+            displayName: {
+              contains: query.search,
+              mode: 'insensitive',
             },
-            user: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
+          },
+        },
+        {
+          applyNote: {
+            contains: query.search,
+            mode: 'insensitive',
+          },
+        },
+      ];
+    }
+
+    // Get applicants with pagination
+    const [applicants, total] = await Promise.all([
+      this.prisma.campaignApplication.findMany({
+        where,
+        include: {
+          creator: {
+            include: {
+              platforms: {
+                where: platformTypes.length > 0 ? {
+                  platformType: {
+                    in: platformTypes,
+                  },
+                } : undefined,
+              },
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                },
               },
             },
           },
         },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
+        orderBy: {
+          createdAt: 'desc',
+        },
+        skip,
+        take: limit,
+      }),
+      this.prisma.campaignApplication.count({ where }),
+    ]);
+
+    // Get all applications for summary (without pagination)
+    const allApplications = await this.prisma.campaignApplication.findMany({
+      where: { campaignId: campaign.id },
+      select: { status: true },
     });
 
-    return applicants;
+    // Calculate summary
+    const summary = {
+      total: allApplications.length,
+      applied: allApplications.filter((a) => a.status === ApplicationStatus.APPLIED).length,
+      accepted: allApplications.filter((a) => a.status === ApplicationStatus.ACCEPTED).length,
+      rejected: allApplications.filter((a) => a.status === ApplicationStatus.REJECTED).length,
+      waitlisted: allApplications.filter((a) => a.status === ApplicationStatus.WAITLISTED).length,
+    };
+
+    // Transform applicants to match frontend interface
+    const transformedApplicants = applicants.map((app) => ({
+      id: app.id,
+      status: app.status,
+      selectedPlatform: app.selectedPlatform,
+      selectedPlatformHandle: app.selectedPlatformHandle || undefined,
+      applyNote: app.applyNote || undefined,
+      sampleContentUrls: app.sampleContentUrls || [],
+      createdAt: app.createdAt.toISOString(),
+      updatedAt: app.updatedAt.toISOString(),
+      creator: {
+        id: app.creator.id,
+        displayName: app.creator.displayName,
+        avatarUrl: app.creator.avatarUrl || undefined,
+        city: app.creator.city || undefined,
+        province: app.creator.province || undefined,
+        mainNiche: app.creator.mainNiche || undefined,
+        additionalNiches: app.creator.additionalNiches || [],
+        platforms: app.creator.platforms.map((p) => ({
+          id: p.id,
+          type: p.platformType, // Map platformType to type for frontend
+          handle: p.handle,
+          profileUrl: p.profileUrl || undefined,
+          followers: p.followers || undefined,
+          avgViews: p.avgViews || undefined,
+          avgLikes: p.avgLikes || undefined,
+        })),
+      },
+    }));
+
+    return {
+      data: transformedApplicants,
+      total,
+      page,
+      pageSize: limit,
+      summary,
+    };
   }
 
   async acceptApplication(
@@ -445,6 +579,93 @@ export class ApplicationsService {
         application.id,
       );
     }
+
+    return updatedApplication;
+  }
+
+  async waitlistApplication(
+    userId: string,
+    campaignId: string,
+    applicationId: string,
+  ) {
+    // Get brand
+    const brand = await this.prisma.brand.findUnique({
+      where: { ownerId: userId },
+    });
+
+    if (!brand) {
+      throw new NotFoundException('Brand profile not found');
+    }
+
+    // Get campaign and verify ownership
+    const campaign = await this.prisma.campaign.findUnique({
+      where: { id: campaignId },
+    });
+
+    if (!campaign) {
+      throw new NotFoundException('Campaign not found');
+    }
+
+    if (campaign.brandId !== brand.id) {
+      throw new ForbiddenException('You do not have permission to waitlist applications for this campaign');
+    }
+
+    // Get application
+    const application = await this.prisma.campaignApplication.findUnique({
+      where: { id: applicationId },
+      include: {
+        creator: {
+          include: {
+            user: {
+              select: {
+                id: true,
+              },
+            },
+          },
+        },
+        campaign: {
+          select: {
+            title: true,
+            brand: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!application) {
+      throw new NotFoundException('Application not found');
+    }
+
+    if (application.campaignId !== campaignId) {
+      throw new BadRequestException('Application does not belong to this campaign');
+    }
+
+    if (application.status !== ApplicationStatus.APPLIED) {
+      throw new BadRequestException(`Cannot waitlist application with status ${application.status}. Only APPLIED applications can be waitlisted.`);
+    }
+
+    // Update application status
+    const updatedApplication = await this.prisma.campaignApplication.update({
+      where: { id: applicationId },
+      data: {
+        status: ApplicationStatus.WAITLISTED,
+      },
+    });
+
+    // TODO: Add waitlist notification method to notifications service
+    // Notify creator
+    // if (application.creator.user?.id) {
+    //   await this.notificationsService.notifyCampaignWaitlisted(
+    //     application.creator.user.id,
+    //     application.campaign.title,
+    //     application.campaign.brand.name,
+    //     application.id,
+    //   );
+    // }
 
     return updatedApplication;
   }

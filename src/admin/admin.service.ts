@@ -338,5 +338,177 @@ export class AdminService {
       },
     };
   }
+
+  async getAdminSummary() {
+    const [
+      brandsPendingVerification,
+      topupsPending,
+      withdrawalsPending,
+      totalLockedFunds,
+      recentTopups,
+      recentWithdrawals,
+    ] = await Promise.all([
+      this.prisma.brand.count({
+        where: { verifyStatus: BrandVerifyStatus.UNVERIFIED },
+      }),
+      this.prisma.brandTopUpRequest.count({
+        where: { status: 'PENDING' },
+      }),
+      this.prisma.withdrawalRequest.count({
+        where: { status: 'PENDING' },
+      }),
+      this.prisma.brand.aggregate({
+        _sum: {
+          lockedBalance: true,
+        },
+      }),
+      this.prisma.brandTopUpRequest.findMany({
+        where: { status: 'PENDING' },
+        take: 5,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          brand: {
+            select: {
+              name: true,
+            },
+          },
+        },
+      }),
+      this.prisma.withdrawalRequest.findMany({
+        where: { status: 'PENDING' },
+        take: 5,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          creator: {
+            select: {
+              displayName: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      brandsPendingVerification,
+      topupsPending,
+      withdrawalsPending,
+      totalLockedFunds: totalLockedFunds._sum.lockedBalance || 0,
+      recentTopups: recentTopups.map((topup) => ({
+        id: topup.id,
+        brandName: topup.brand.name,
+        amount: topup.amount,
+        status: topup.status,
+      })),
+      recentWithdrawals: recentWithdrawals.map((withdrawal) => ({
+        id: withdrawal.id,
+        creatorName: withdrawal.creator.displayName,
+        amount: withdrawal.amount,
+        status: withdrawal.status,
+      })),
+    };
+  }
+
+  async getBrandDetail(brandId: string) {
+    const brand = await this.prisma.brand.findUnique({
+      where: { id: brandId },
+      include: {
+        owner: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phoneNumber: true,
+            isSuspended: true,
+          },
+        },
+        channels: {
+          select: {
+            type: true,
+            label: true,
+            url: true,
+          },
+        },
+        _count: {
+          select: {
+            campaigns: true,
+          },
+        },
+      },
+    });
+
+    if (!brand) {
+      throw new NotFoundException('Brand not found');
+    }
+
+    return {
+      ...brand,
+      walletSummary: {
+        availableBalance: brand.availableBalance,
+        lockedBalance: brand.lockedBalance,
+      },
+    };
+  }
+
+  async getUsers(query: { role?: string; status?: string; search?: string; page?: number; limit?: number }) {
+    const page = query.page || 1;
+    const limit = query.limit || 20;
+    const skip = (page - 1) * limit;
+
+    const where: any = {};
+
+    if (query.role) {
+      where.role = query.role;
+    }
+
+    if (query.status === 'SUSPENDED') {
+      where.isSuspended = true;
+    } else if (query.status === 'ACTIVE') {
+      where.isSuspended = false;
+    }
+
+    if (query.search) {
+      where.OR = [
+        { email: { contains: query.search, mode: 'insensitive' } },
+        { name: { contains: query.search, mode: 'insensitive' } },
+      ];
+    }
+
+    const [users, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          isSuspended: true,
+          createdAt: true,
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+        skip,
+        take: limit,
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+
+    return {
+      data: users.map((user) => ({
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        status: user.isSuspended ? 'SUSPENDED' : 'ACTIVE',
+        createdAt: user.createdAt.toISOString(),
+        suspendedAt: user.isSuspended ? user.createdAt.toISOString() : undefined,
+      })),
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
 }
 

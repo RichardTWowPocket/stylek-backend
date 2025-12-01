@@ -22,6 +22,7 @@ import { CampaignsService } from './campaigns.service';
 import { CreateCampaignDto } from './dto/create-campaign.dto';
 import { UpdateCampaignDto } from './dto/update-campaign.dto';
 import { CampaignQueryDto } from './dto/campaign-query.dto';
+import { InviteCreatorDto } from './dto/invite-creator.dto';
 import { TasksService } from '../tasks/tasks.service';
 import { WalletService } from '../wallet/wallet.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -141,6 +142,9 @@ export class CampaignsController {
   @Roles(UserRole.BRAND)
   @ApiOperation({ summary: 'Get all tasks for a campaign' })
   @ApiParam({ name: 'id', description: 'Campaign ID' })
+  @ApiQuery({ name: 'status', required: false, description: 'Filter by task status' })
+  @ApiQuery({ name: 'platform', required: false, description: 'Filter by platform' })
+  @ApiQuery({ name: 'search', required: false, description: 'Search by creator name' })
   @ApiResponse({
     status: 200,
     description: 'Tasks retrieved successfully',
@@ -150,8 +154,11 @@ export class CampaignsController {
   async getCampaignTasks(
     @CurrentUser() user: JwtUser,
     @Param('id') campaignId: string,
+    @Query('status') status?: string,
+    @Query('platform') platform?: string,
+    @Query('search') search?: string,
   ) {
-    return this.tasksService.getCampaignTasks(user.id, campaignId);
+    return this.tasksService.getCampaignTasks(user.id, campaignId, { status, platform, search });
   }
 
   @Post(':id/complete')
@@ -173,6 +180,28 @@ export class CampaignsController {
     @RequestId() requestId?: string,
   ) {
     return this.campaignsService.completeCampaign(user.id, campaignId, requestId);
+  }
+
+  @Post(':id/invite')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
+  @Roles(UserRole.BRAND)
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Invite a creator to a campaign' })
+  @ApiParam({ name: 'id', description: 'Campaign ID' })
+  @ApiResponse({
+    status: 201,
+    description: 'Creator invited successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Campaign or Creator not found' })
+  @ApiResponse({ status: 400, description: 'Invalid invitation data or creator already invited' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  async inviteCreator(
+    @CurrentUser() user: JwtUser,
+    @Param('id') campaignId: string,
+    @Body() dto: InviteCreatorDto,
+  ) {
+    return this.campaignsService.inviteCreator(user.id, campaignId, dto);
   }
 }
 

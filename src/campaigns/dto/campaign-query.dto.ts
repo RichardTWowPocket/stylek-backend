@@ -1,9 +1,17 @@
-import { IsOptional, IsEnum, IsString, IsArray } from 'class-validator';
+import { IsOptional, IsEnum, IsString, IsArray, IsInt } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { RewardType, DeliverableType, CampaignType, PromoType } from '@prisma/client';
 
 export class CampaignQueryDto {
+  @ApiPropertyOptional({ 
+    example: 'Fashion Campaign',
+    description: 'Search in campaign title and brand name'
+  })
+  @IsOptional()
+  @IsString()
+  search?: string;
+
   @ApiPropertyOptional({ example: 'Fashion' })
   @IsOptional()
   @IsString()
@@ -59,12 +67,20 @@ export class CampaignQueryDto {
 
   @ApiPropertyOptional({ example: 1, description: 'Page number (starts from 1)' })
   @IsOptional()
-  @Transform(({ value }) => parseInt(value))
+  @Type(() => Number)
+  @IsInt()
   page?: number;
 
   @ApiPropertyOptional({ example: 20, description: 'Items per page (max 50)' })
   @IsOptional()
-  @Transform(({ value }) => parseInt(value))
+  @Type(() => Number)
+  @IsInt()
   limit?: number;
+
+  @ApiPropertyOptional({ example: 20, description: 'Items per page (alias for limit, max 50)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  pageSize?: number;
 }
 

@@ -36,6 +36,22 @@ import { UserRole } from '@prisma/client';
 export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
+  @Get(':id')
+  @ApiOperation({ summary: 'Get task details' })
+  @ApiParam({ name: 'id', description: 'Task ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Task details retrieved successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Task not found' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient permissions' })
+  async getTaskById(
+    @CurrentUser() user: JwtUser,
+    @Param('id') taskId: string,
+  ) {
+    return this.tasksService.getTaskById(user.id, taskId);
+  }
+
   @Post(':id/submit-draft')
   @Roles(UserRole.CREATOR)
   @HttpCode(HttpStatus.OK)

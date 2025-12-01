@@ -55,7 +55,7 @@ export class ApplicationsController {
 
   @Get()
   @Roles(UserRole.BRAND)
-  @ApiOperation({ summary: 'Get applicants for a campaign' })
+  @ApiOperation({ summary: 'Get applicants for a campaign (paginated)' })
   @ApiParam({ name: 'campaignId', description: 'Campaign ID' })
   @ApiResponse({
     status: 200,
@@ -66,8 +66,9 @@ export class ApplicationsController {
   async getCampaignApplicants(
     @CurrentUser() user: JwtUser,
     @Param('campaignId') campaignId: string,
+    @Query() query: ApplicationQueryDto,
   ) {
-    return this.applicationsService.getCampaignApplicants(user.id, campaignId);
+    return this.applicationsService.getCampaignApplicants(user.id, campaignId, query);
   }
 
   @Post(':applicationId/accept')
@@ -110,6 +111,27 @@ export class ApplicationsController {
     @Param('applicationId') applicationId: string,
   ) {
     return this.applicationsService.rejectApplication(user.id, campaignId, applicationId);
+  }
+
+  @Post(':applicationId/waitlist')
+  @Roles(UserRole.BRAND)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Waitlist an application' })
+  @ApiParam({ name: 'campaignId', description: 'Campaign ID' })
+  @ApiParam({ name: 'applicationId', description: 'Application ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Application waitlisted successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Application or Campaign not found' })
+  @ApiResponse({ status: 400, description: 'Cannot waitlist application with current status' })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  async waitlistApplication(
+    @CurrentUser() user: JwtUser,
+    @Param('campaignId') campaignId: string,
+    @Param('applicationId') applicationId: string,
+  ) {
+    return this.applicationsService.waitlistApplication(user.id, campaignId, applicationId);
   }
 }
 

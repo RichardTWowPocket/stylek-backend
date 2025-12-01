@@ -4,6 +4,7 @@ import {
   Put,
   Post,
   Body,
+  Query,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -18,6 +19,9 @@ import { BrandsService } from './brands.service';
 import { UpdateBrandDto } from './dto/update-brand.dto';
 import { UpdateChannelsDto } from './dto/update-channels.dto';
 import { VerifyRequestDto } from './dto/verify-request.dto';
+import { BrandCampaignsQueryDto } from './dto/brand-campaigns-query.dto';
+import { CreatorsService } from '../creators/creators.service';
+import { SearchCreatorsDto } from '../creators/dto/search-creators.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -30,7 +34,10 @@ import { UserRole } from '@prisma/client';
 @UseGuards(JwtAuthGuard, RolesGuard)
 @ApiBearerAuth('JWT-auth')
 export class BrandsController {
-  constructor(private readonly brandsService: BrandsService) {}
+  constructor(
+    private readonly brandsService: BrandsService,
+    private readonly creatorsService: CreatorsService,
+  ) {}
 
   @Get('me')
   @Roles(UserRole.BRAND)
@@ -100,15 +107,46 @@ export class BrandsController {
 
   @Get('me/campaigns')
   @Roles(UserRole.BRAND)
-  @ApiOperation({ summary: 'Get all campaigns for current brand' })
+  @ApiOperation({ summary: 'Get all campaigns for current brand (paginated)' })
   @ApiResponse({
     status: 200,
     description: 'Campaigns retrieved successfully',
   })
   @ApiResponse({ status: 404, description: 'Brand profile not found' })
   @ApiResponse({ status: 403, description: 'Forbidden - BRAND role required' })
-  async getBrandCampaigns(@CurrentUser() user: JwtUser) {
-    return this.brandsService.getBrandCampaigns(user.id);
+  async getBrandCampaigns(
+    @CurrentUser() user: JwtUser,
+    @Query() query: BrandCampaignsQueryDto,
+  ) {
+    return this.brandsService.getBrandCampaigns(user.id, query);
+  }
+
+  @Get('me/campaigns/summary')
+  @Roles(UserRole.BRAND)
+  @ApiOperation({ summary: 'Get brand campaign summary' })
+  @ApiResponse({
+    status: 200,
+    description: 'Campaign summary retrieved successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Brand profile not found' })
+  @ApiResponse({ status: 403, description: 'Forbidden - BRAND role required' })
+  async getBrandCampaignSummary(@CurrentUser() user: JwtUser) {
+    return this.brandsService.getBrandCampaignSummary(user.id);
+  }
+
+  @Get('me/creators')
+  @Roles(UserRole.BRAND)
+  @ApiOperation({ summary: 'Search and discover creators/influencers' })
+  @ApiResponse({
+    status: 200,
+    description: 'Creators retrieved successfully',
+  })
+  @ApiResponse({ status: 403, description: 'Forbidden - BRAND role required' })
+  async searchCreators(
+    @CurrentUser() user: JwtUser,
+    @Query() query: SearchCreatorsDto,
+  ) {
+    return this.creatorsService.searchCreators(query);
   }
 }
 

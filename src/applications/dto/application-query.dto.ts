@@ -1,7 +1,7 @@
-import { IsOptional, IsEnum, IsInt } from 'class-validator';
+import { IsOptional, IsEnum, IsInt, IsString } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { ApplicationStatus } from '@prisma/client';
+import { Type } from 'class-transformer';
+import { ApplicationStatus, SocialPlatformType } from '@prisma/client';
 
 export class ApplicationQueryDto {
   @ApiPropertyOptional({
@@ -12,14 +12,32 @@ export class ApplicationQueryDto {
   @IsEnum(ApplicationStatus)
   status?: ApplicationStatus;
 
+  @ApiPropertyOptional({ example: 'INSTAGRAM', enum: SocialPlatformType })
+  @IsOptional()
+  @IsEnum(SocialPlatformType)
+  platform?: SocialPlatformType;
+
+  @ApiPropertyOptional({ example: 'john', description: 'Search by creator name or apply note' })
+  @IsOptional()
+  @IsString()
+  search?: string;
+
   @ApiPropertyOptional({ example: 1, description: 'Page number (starts from 1)' })
   @IsOptional()
-  @Transform(({ value }) => parseInt(value))
+  @Type(() => Number)
+  @IsInt()
   page?: number;
 
   @ApiPropertyOptional({ example: 20, description: 'Items per page' })
   @IsOptional()
-  @Transform(({ value }) => parseInt(value))
+  @Type(() => Number)
+  @IsInt()
   limit?: number;
+
+  @ApiPropertyOptional({ example: 20, description: 'Items per page (alias for limit)' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  pageSize?: number;
 }
 

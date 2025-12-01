@@ -54,6 +54,19 @@ export class WalletController {
     return this.walletService.requestTopUp(user.id, dto);
   }
 
+  @Get('brand/summary')
+  @Roles(UserRole.BRAND)
+  @ApiOperation({ summary: 'Get brand wallet summary' })
+  @ApiResponse({
+    status: 200,
+    description: 'Wallet summary retrieved successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Brand profile not found' })
+  @ApiResponse({ status: 403, description: 'Forbidden - BRAND role required' })
+  async getBrandWalletSummary(@CurrentUser() user: JwtUser) {
+    return this.walletService.getBrandWalletSummary(user.id);
+  }
+
   @Get('brand/transactions')
   @Roles(UserRole.BRAND)
   @ApiOperation({ summary: 'Get brand wallet transactions' })
@@ -70,6 +83,58 @@ export class WalletController {
     return this.walletService.getBrandTransactions(user.id, query);
   }
 
+  @Get('brand/topups')
+  @Roles(UserRole.BRAND)
+  @ApiOperation({ summary: 'Get brand top-up requests' })
+  @ApiResponse({
+    status: 200,
+    description: 'Top-up requests retrieved successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Brand profile not found' })
+  @ApiResponse({ status: 403, description: 'Forbidden - BRAND role required' })
+  async getBrandTopUpRequests(
+    @CurrentUser() user: JwtUser,
+    @Query('status') status?: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+    @Query('pageSize') pageSize?: number,
+  ) {
+    return this.walletService.getBrandTopUpRequests(user.id, {
+      status: status as any,
+      page,
+      limit: limit || pageSize,
+    });
+  }
+
+  @Get('creator/summary')
+  @Roles(UserRole.CREATOR)
+  @ApiOperation({ summary: 'Get creator wallet summary' })
+  @ApiResponse({
+    status: 200,
+    description: 'Wallet summary retrieved successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Creator profile not found' })
+  @ApiResponse({ status: 403, description: 'Forbidden - CREATOR role required' })
+  async getCreatorWalletSummary(@CurrentUser() user: JwtUser) {
+    return this.walletService.getCreatorWalletSummary(user.id);
+  }
+
+  @Get('creator/transactions')
+  @Roles(UserRole.CREATOR)
+  @ApiOperation({ summary: 'Get creator wallet transactions' })
+  @ApiResponse({
+    status: 200,
+    description: 'Transactions retrieved successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Creator profile not found' })
+  @ApiResponse({ status: 403, description: 'Forbidden - CREATOR role required' })
+  async getCreatorTransactions(
+    @CurrentUser() user: JwtUser,
+    @Query() query: CreatorTransactionQueryDto,
+  ) {
+    return this.walletService.getCreatorTransactions(user.id, query);
+  }
+
   @Get('creator')
   @Roles(UserRole.CREATOR)
   @ApiOperation({ summary: 'Get creator wallet balance and transactions' })
@@ -84,6 +149,30 @@ export class WalletController {
     @Query() query: CreatorTransactionQueryDto,
   ) {
     return this.walletService.getCreatorWallet(user.id, query);
+  }
+
+  @Get('creator/withdrawals')
+  @Roles(UserRole.CREATOR)
+  @ApiOperation({ summary: 'Get creator withdrawal requests' })
+  @ApiResponse({
+    status: 200,
+    description: 'Withdrawal requests retrieved successfully',
+  })
+  @ApiResponse({ status: 404, description: 'Creator profile not found' })
+  @ApiResponse({ status: 403, description: 'Forbidden - CREATOR role required' })
+  async getCreatorWithdrawalRequests(
+    @CurrentUser() user: JwtUser,
+    @Query('status') status?: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+    @Query('pageSize') pageSize?: number,
+  ) {
+    return this.walletService.getCreatorWithdrawalRequests(user.id, {
+      status: status as any,
+      page,
+      limit,
+      pageSize,
+    });
   }
 
   @Post('creator/withdrawals')

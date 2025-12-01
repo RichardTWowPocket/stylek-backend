@@ -38,6 +38,9 @@ export class MeResponseDto {
   @ApiProperty({ example: false })
   hasCreator!: boolean;
 
+  @ApiProperty({ example: 0, description: '1 if profile exists, 0 if not' })
+  hasProfile!: 0 | 1;
+
   @ApiProperty({ nullable: true, required: false })
   brand?: {
     id: string;

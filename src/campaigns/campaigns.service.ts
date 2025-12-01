@@ -10,10 +10,12 @@ import { Cache } from 'cache-manager';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthorizationService } from '../common/services/authorization.service';
 import { FinancialLoggerService } from '../common/services/financial-logger.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CreateCampaignDto } from './dto/create-campaign.dto';
 import { UpdateCampaignDto } from './dto/update-campaign.dto';
+import { InviteCreatorDto } from './dto/invite-creator.dto';
 import { WalletService } from '../wallet/wallet.service';
-import { CampaignStatus, DeliverableType, RewardType, CampaignType, PromoType, TaskStatus } from '@prisma/client';
+import { CampaignStatus, DeliverableType, RewardType, CampaignType, PromoType, TaskStatus, ApplicationStatus, SocialPlatformType } from '@prisma/client';
 
 @Injectable()
 export class CampaignsService {
@@ -22,6 +24,7 @@ export class CampaignsService {
     private walletService: WalletService,
     private authorizationService: AuthorizationService,
     private financialLogger: FinancialLoggerService,
+    private notificationsService: NotificationsService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
   ) {}
 
@@ -387,7 +390,16 @@ export class CampaignsService {
     return updatedCampaign;
   }
 
-  async getBrandCampaigns(userId: string) {
+  async getBrandCampaigns(
+    userId: string,
+    query: {
+      status?: CampaignStatus;
+      search?: string;
+      page?: number;
+      limit?: number;
+      pageSize?: number;
+    } = {},
+  ) {
     // Get brand for the user
     const brand = await this.prisma.brand.findUnique({
       where: { ownerId: userId },
@@ -397,35 +409,79 @@ export class CampaignsService {
       throw new NotFoundException('Brand profile not found');
     }
 
-    // Get all campaigns for this brand
-    const campaigns = await this.prisma.campaign.findMany({
-      where: { brandId: brand.id },
-      include: {
-        deliverables: true,
-        applications: {
-          select: {
-            id: true,
-            status: true,
-            createdAt: true,
-          },
-        },
-        brand: {
-          select: {
-            id: true,
-            name: true,
-            logoUrl: true,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+    // Pagination setup
+    const page = query.page || 1;
+    const limit = Math.min(query.limit || query.pageSize || 20, 50); // Max 50 items per page
+    const skip = (page - 1) * limit;
 
-    return campaigns;
+    // Build where clause
+    const where: any = {
+      brandId: brand.id,
+    };
+
+    // Filter by status
+    if (query.status) {
+      where.status = query.status;
+    }
+
+    // Filter by search (title or productName)
+    if (query.search) {
+      where.OR = [
+        {
+          title: {
+            contains: query.search,
+            mode: 'insensitive',
+          },
+        },
+        {
+          productName: {
+            contains: query.search,
+            mode: 'insensitive',
+          },
+        },
+      ];
+    }
+
+    // Get campaigns with pagination
+    const [campaigns, total] = await Promise.all([
+      this.prisma.campaign.findMany({
+        where,
+        include: {
+          deliverables: true,
+          applications: {
+            select: {
+              id: true,
+              status: true,
+              createdAt: true,
+            },
+          },
+          brand: {
+            select: {
+              id: true,
+              name: true,
+              logoUrl: true,
+            },
+          },
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+        skip,
+        take: limit,
+      }),
+      this.prisma.campaign.count({ where }),
+    ]);
+
+    return {
+      data: campaigns,
+      total,
+      page,
+      pageSize: limit,
+    };
   }
 
   async discoverCampaigns(query: {
+    search?: string;
     category?: string;
     location?: string;
     city?: string;
@@ -436,10 +492,11 @@ export class CampaignsService {
     promoType?: PromoType;
     page?: number;
     limit?: number;
+    pageSize?: number;
   }) {
     // Validate and enforce max limit
     const page = query.page || 1;
-    const limit = Math.min(query.limit || 20, 50); // Max 50 items per page
+    const limit = Math.min(query.limit || query.pageSize || 20, 50); // Max 50 items per page
     const skip = (page - 1) * limit;
 
     // Generate cache key based on query parameters
@@ -456,22 +513,47 @@ export class CampaignsService {
       status: CampaignStatus.OPEN, // Only show OPEN campaigns
     };
 
+    // Build AND conditions array for complex filters
+    const andConditions: any[] = [];
+
+    // Search in campaign title and brand name
+    if (query.search) {
+      andConditions.push({
+        OR: [
+          {
+            title: {
+              contains: query.search,
+              mode: 'insensitive',
+            },
+          },
+          {
+            brand: {
+              name: {
+                contains: query.search,
+                mode: 'insensitive',
+              },
+            },
+          },
+        ],
+      });
+    }
+
     // Filter by category (from brand)
     if (query.category) {
-      where.brand = {
-        category: {
-          contains: query.category,
-          mode: 'insensitive',
+      andConditions.push({
+        brand: {
+          category: {
+            contains: query.category,
+            mode: 'insensitive',
+          },
         },
-      };
+      });
     }
 
     // Filter by location (from brand or campaign eligibleRegions)
     if (query.location || query.city || query.province) {
-      const locationFilters: any[] = [];
-
       if (query.city) {
-        locationFilters.push({
+        andConditions.push({
           OR: [
             { brand: { city: { contains: query.city, mode: 'insensitive' } } },
             { eligibleRegions: { has: query.city } },
@@ -480,7 +562,7 @@ export class CampaignsService {
       }
 
       if (query.province) {
-        locationFilters.push({
+        andConditions.push({
           OR: [
             { brand: { province: { contains: query.province, mode: 'insensitive' } } },
             { eligibleRegions: { has: query.province } },
@@ -489,7 +571,7 @@ export class CampaignsService {
       }
 
       if (query.location) {
-        locationFilters.push({
+        andConditions.push({
           OR: [
             { brand: { city: { contains: query.location, mode: 'insensitive' } } },
             { brand: { province: { contains: query.location, mode: 'insensitive' } } },
@@ -497,10 +579,11 @@ export class CampaignsService {
           ],
         });
       }
+    }
 
-      if (locationFilters.length > 0) {
-        where.AND = locationFilters;
-      }
+    // Apply all AND conditions if any exist
+    if (andConditions.length > 0) {
+      where.AND = andConditions;
     }
 
     // Filter by platform (deliverable type)
@@ -570,14 +653,43 @@ export class CampaignsService {
       this.prisma.campaign.count({ where }),
     ]);
 
+    // Transform campaigns to match frontend expectations
+    const transformedCampaigns = campaigns.map((campaign) => ({
+      id: campaign.id,
+      title: campaign.title,
+      goals: campaign.goals,
+      campaignType: campaign.campaignType,
+      promoType: campaign.promoType,
+      productName: campaign.productName,
+      productImages: campaign.productImages,
+      productLink: campaign.productLink,
+      normalPrice: campaign.normalPrice,
+      rewardType: campaign.rewardType,
+      feePerCreator: campaign.feePerCreator,
+      estimatedProductValue: campaign.estimatedProductValue,
+      slots: campaign.slots,
+      eligibleRegions: campaign.eligibleRegions,
+      applyStartDate: campaign.applyStartDate.toISOString(),
+      applyEndDate: campaign.applyEndDate.toISOString(),
+      announcementDate: campaign.announcementDate?.toISOString(),
+      postDeadline: campaign.postDeadline.toISOString(),
+      requirePreApproval: campaign.requirePreApproval,
+      briefAttachmentUrl: campaign.briefAttachmentUrl,
+      status: campaign.status,
+      createdAt: campaign.createdAt.toISOString(),
+      updatedAt: campaign.updatedAt.toISOString(),
+      deliverables: campaign.deliverables,
+      brand: campaign.brand,
+      // Add application count info if needed
+      applicationCount: campaign.applications?.length || 0,
+      acceptedCount: campaign.applications?.filter((a) => a.status === 'ACCEPTED').length || 0,
+    }));
+
     const result = {
-      data: campaigns,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      data: transformedCampaigns,
+      total,
+      page,
+      pageSize: limit,
     };
 
     // Cache the result with TTL (30-60 seconds, using 45 as default)
@@ -709,6 +821,135 @@ export class CampaignsService {
     }
 
     return campaign;
+  }
+
+  async inviteCreator(userId: string, campaignId: string, dto: InviteCreatorDto) {
+    // Get brand ID and verify ownership
+    const brandId = await this.authorizationService.getBrandIdForUser(userId);
+    await this.authorizationService.ensureBrandOwnsCampaign(brandId, campaignId);
+
+    // Get campaign
+    const campaign = await this.prisma.campaign.findUnique({
+      where: { id: campaignId },
+      include: {
+        brand: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        deliverables: true,
+      },
+    });
+
+    if (!campaign) {
+      throw new NotFoundException('Campaign not found');
+    }
+
+    // Check if campaign is OPEN or SELECTION (can invite during these statuses)
+    if (campaign.status !== CampaignStatus.OPEN && campaign.status !== CampaignStatus.SELECTION) {
+      throw new BadRequestException(`Cannot invite creators to campaign with status ${campaign.status}. Campaign must be OPEN or SELECTION.`);
+    }
+
+    // Get creator
+    const creator = await this.prisma.creator.findUnique({
+      where: { id: dto.creatorId },
+      include: {
+        platforms: true,
+        user: {
+          select: {
+            id: true,
+          },
+        },
+      },
+    });
+
+    if (!creator) {
+      throw new NotFoundException('Creator not found');
+    }
+
+    // Validate creator has the selected platform
+    const hasPlatform = creator.platforms.some(
+      (p) => p.platformType === dto.selectedPlatform,
+    );
+
+    if (!hasPlatform) {
+      throw new BadRequestException(
+        `Creator does not have a ${dto.selectedPlatform} platform`,
+      );
+    }
+
+    // Check if already applied or invited
+    const existingApplication = await this.prisma.campaignApplication.findUnique({
+      where: {
+        campaignId_creatorId: {
+          campaignId: campaign.id,
+          creatorId: creator.id,
+        },
+      },
+    });
+
+    if (existingApplication) {
+      throw new BadRequestException('Creator has already applied or been invited to this campaign');
+    }
+
+    // Create application with ACCEPTED status (since it's an invitation)
+    const application = await this.prisma.campaignApplication.create({
+      data: {
+        campaignId: campaign.id,
+        creatorId: creator.id,
+        selectedPlatform: dto.selectedPlatform,
+        selectedPlatformHandle: dto.selectedPlatformHandle,
+        status: ApplicationStatus.ACCEPTED, // Directly accepted since it's an invitation
+      },
+      include: {
+        campaign: {
+          select: {
+            id: true,
+            title: true,
+          },
+        },
+      },
+    });
+
+    // Create tasks for each deliverable
+    const tasks = await Promise.all(
+      campaign.deliverables.map((deliverable) =>
+        this.prisma.creatorTask.create({
+          data: {
+            applicationId: application.id,
+            creatorId: creator.id,
+            campaignDeliverableId: deliverable.id,
+            deliverableType: deliverable.deliverableType,
+            requiredQuantity: deliverable.quantity,
+            status: TaskStatus.PENDING,
+          },
+        }),
+      ),
+    );
+
+    // Send notification to creator
+    await this.notificationsService.notifyCampaignInvitation(
+      creator.user.id,
+      campaign.title,
+      campaign.brand.name,
+      application.id,
+      dto.message,
+    );
+
+    return {
+      application: {
+        id: application.id,
+        status: application.status,
+        selectedPlatform: application.selectedPlatform,
+        createdAt: application.createdAt,
+      },
+      tasks: tasks.map((task) => ({
+        id: task.id,
+        deliverableType: task.deliverableType,
+        status: task.status,
+      })),
+    };
   }
 }
 

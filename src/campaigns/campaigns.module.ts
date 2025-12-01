@@ -7,6 +7,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { TasksModule } from '../tasks/tasks.module';
 import { WalletModule } from '../wallet/wallet.module';
 import { CommonModule } from '../common/common.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import cacheConfig from '../config/cache.config';
 
 @Module({
@@ -29,6 +30,7 @@ import cacheConfig from '../config/cache.config';
     TasksModule,
     WalletModule,
     CommonModule,
+    NotificationsModule,
   ],
   controllers: [CampaignsController],
   providers: [CampaignsService],
