@@ -34,12 +34,41 @@ async function bootstrap() {
   // Global exception filter
   app.useGlobalFilters(new AllExceptionsFilter());
 
-  // CORS
+  // CORS - Allow multiple origins for staging and development
+  const allowedOrigins = [
+    'https://staging.stylek-frontend.richardtandean.my.id',
+    'http://localhost:3000',
+    'http://localhost:3001',
+    appConfig?.frontendUrl,
+  ].filter((origin): origin is string => Boolean(origin));
+
   app.enableCors({
-    origin: appConfig?.frontendUrl || 'http://localhost:3000',
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like mobile apps, curl requests, or same-origin requests)
+      if (!origin) {
+        return callback(null, true);
+      }
+      
+      // Check if origin is in allowed list
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      
+      // For development, allow localhost with any port
+      if (process.env.NODE_ENV !== 'production' && origin.startsWith('http://localhost:')) {
+        return callback(null, true);
+      }
+      
+      // Reject all other origins
+      const logger = app.get(Logger);
+      logger.warn(`CORS: Rejected origin: ${origin}`);
+      callback(new Error('Not allowed by CORS'));
+    },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    exposedHeaders: ['Content-Range', 'X-Content-Range'],
+    maxAge: 86400, // 24 hours
   });
 
   // Swagger

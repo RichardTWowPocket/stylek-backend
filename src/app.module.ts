@@ -18,6 +18,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
+import { RateLimitMiddleware } from './common/middleware/rate-limit.middleware';
 import { StructuredLoggingInterceptor } from './common/interceptors/structured-logging.interceptor';
 import jwtConfig from './config/jwt.config';
 import dbConfig from './config/db.config';
@@ -96,7 +97,9 @@ import { envValidationSchema } from './config/env.validation';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RequestIdMiddleware).forRoutes('*');
+    consumer
+      .apply(RequestIdMiddleware, RateLimitMiddleware)
+      .forRoutes('*');
   }
 }
 
