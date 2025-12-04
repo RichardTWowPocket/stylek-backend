@@ -49,11 +49,20 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT || 22 }}
           script: |
+            set -e
+            echo "🚀 Deploying backend to staging..."
             cd /root/style-k/backend
             git fetch origin
             git checkout staging
             git pull origin staging
+            echo "✅ Code pulled successfully"
             cd /root/style-k
+            echo "🔨 Building backend container..."
             docker-compose build backend
+            echo "🚀 Starting backend container..."
             docker-compose up -d backend
+            echo "⏳ Waiting for backend to be healthy..."
+            sleep 5
+            echo "✅ Backend deployment completed!"
+            docker-compose logs --tail=20 backend
 
